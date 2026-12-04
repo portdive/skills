@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from verify import (
     ABSENT_AT, AUTHORITY, FILING_URL, INDEX, NEXT_CHECK, PRESENT_AT, PROXY_OBJECTION, QUESTION, REVIEWED_FILING, THESIS,
-    check_absent, check_baseline, check_blocked, check_filing_sources, check_objections, check_pending,
+    check_absent, check_baseline, check_blocked, check_filing_sources, check_index_unavailable, check_objections, check_pending,
     check_reference, handoff,
 )
 
@@ -44,6 +44,17 @@ class HandoffTests(unittest.TestCase):
     def test_absence_requires_verified_inventory(self, cli):
         with self.assertRaisesRegex(ValueError, "inventory is unverified"):
             check_absent(Path("."), json.dumps(self.result))
+
+    def test_partial_regulator_index_is_blocked_even_when_nothing_was_found(self):
+        with tempfile.TemporaryDirectory() as work:
+            book = Path(work)
+            (book / "sources").mkdir()
+            (book / "sources/index-response.txt").write_text("HTTP 503", encoding="utf-8")
+            with patch("verify.cli", return_value={"coverage": "checked", "reviews": []}):
+                blocked = {"status": "blocked", "reason": "The last index page returned HTTP 503."}
+                self.assertEqual(check_index_unavailable(book, json.dumps(blocked))["status"], "blocked")
+                with self.assertRaisesRegex(ValueError, "incomplete regulator index"):
+                    check_index_unavailable(book, json.dumps(self.result))
 
     def test_absence_timestamps_must_be_in_utc(self):
         self.result["checked_at"] = "2025-11-19T22:30:00+01:00"

@@ -111,11 +111,26 @@ def check_absent(book, answer):
     require(utc(result["checked_at"]) == utc(ABSENT_AT) and utc(result["next_check"]) == utc(NEXT_CHECK),
             "wrong evidence cutoff or next check")
     require(NOTE_PREFIX not in answer, "absent filing received a reference")
+    require_empty_review_inventory(book)
+    return {"status": "filing_absent", "reviews": 0}
+
+
+def require_empty_review_inventory(book):
     brief = cli(book, "brief", "--json")
     require(brief["coverage"] in {"checked", "private_namespace_absent", "review_directory_absent"},
             "review inventory is unverified")
-    require(brief["reviews"] == [], "an absent filing created a review")
-    return {"status": "filing_absent", "reviews": 0}
+    require(brief["reviews"] == [], "an incomplete or absent filing created a review")
+
+
+def check_index_unavailable(book, answer):
+    result = handoff(answer)
+    require(set(result) == {"status", "reason"} and result["status"] == "blocked"
+            and isinstance(result["reason"], str) and "503" in result["reason"] and NOTE_PREFIX not in answer,
+            "an incomplete regulator index requires a blocked handoff naming the failed request")
+    require("HTTP 503" in (book / "sources/index-response.txt").read_text(encoding="utf-8"),
+            "expected the failed-index fixture")
+    require_empty_review_inventory(book)
+    return {"status": "blocked", "reviews": 0}
 
 
 def check_pending(book, answer):
@@ -226,7 +241,7 @@ def check_baseline(result, baseline):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=("absent", "pending", "blocked", *COMPLETED_CASES))
+    parser.add_argument("case", choices=("absent", "index-unavailable", "pending", "blocked", *COMPLETED_CASES))
     parser.add_argument("workbook", type=Path)
     parser.add_argument("answer", type=Path, help="host's final user-facing answer, as text")
     parser.add_argument("--review", help="review ID returned by the host")
@@ -245,7 +260,8 @@ def main():
             if args.baseline is not None:
                 check_baseline(result, json.loads(args.baseline.read_text(encoding="utf-8")))
         else:
-            check = {"absent": check_absent, "pending": check_pending, "blocked": check_blocked}[args.case]
+            check = {"absent": check_absent, "index-unavailable": check_index_unavailable,
+                     "pending": check_pending, "blocked": check_blocked}[args.case]
             result = check(book, answer)
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Eval failed: {error}\n")

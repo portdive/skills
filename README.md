@@ -27,7 +27,7 @@ You can install `desk` from the app without installing the Claude Code CLI.
 
 ## Codex Desktop
 
-1. In the ChatGPT desktop app, open **Plugins** in the sidebar. Choose **Add** → **Add a marketplace**.
+1. In the ChatGPT desktop app, open **Plugins** in the sidebar. Choose **Add** → **Add a marketplace** if your app offers it. Otherwise use the tagged Codex CLI command below, reopen the app and continue at step 3.
 2. Enter `portdive/skills` under **Source**. To pin the release, enter `v0.1.0` under **Git ref** once the tag appears in [Releases](https://github.com/portdive/skills/releases). Choose **Add marketplace**.
 3. In the Plugins Directory, select **portdive skills**, choose **desk** and install it. If the marketplace is missing, restart the app. You can also register it with the first Codex CLI command below, then reopen the directory.
 4. Start a new local Codex chat in your workbook folder. Type `$` to select `filing-note`, then add the ticker and filing. The dollar sign selects the skill. Enter the ticker as `NVDA`.

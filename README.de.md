@@ -27,7 +27,7 @@ Du kannst `desk` direkt in der App installieren. Dafür brauchst du die Claude C
 
 ## Codex Desktop
 
-1. Öffne in der ChatGPT-Desktop-App **Plugins** in der Seitenleiste. Wähle **Add** → **Add a marketplace**.
+1. Öffne in der ChatGPT-Desktop-App **Plugins** in der Seitenleiste. Wähle **Add** → **Add a marketplace**, falls deine App diese Option anbietet. Andernfalls verwende den Codex-CLI-Befehl mit Tag weiter unten, starte die App neu und fahre bei Schritt 3 fort.
 2. Gib unter **Source** den Namen `portdive/skills` ein. Möchtest du die Version festlegen, trage unter **Git ref** den Tag `v0.1.0` ein, sobald er unter [Releases](https://github.com/portdive/skills/releases) erscheint. Wähle **Add marketplace**.
 3. Wähle im Plugin-Verzeichnis **portdive skills** und installiere **desk**. Fehlt der Marktplatz, starte die App neu. Du kannst ihn auch mit dem ersten Codex-CLI-Befehl unten hinzufügen und das Verzeichnis danach erneut öffnen.
 4. Starte einen neuen lokalen Codex-Chat im Ordner deines Workbooks. Tippe `$`, wähle `filing-note` und ergänze Ticker und Bericht. Das Dollarzeichen wählt den Skill aus. Für den Ticker genügt `NVDA`.
