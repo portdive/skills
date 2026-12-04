@@ -8,15 +8,15 @@ What does a new company filing change in your investment thesis? The `desk` plug
 
 ## Before you start
 
-Open your own initialized workbook and save any outstanding changes so you start with a clean Git working tree. The skill uses the filing-review commands introduced in workbook 0.4.0. It writes the note to the workbook’s private storage and answers in the language selected during setup. A full review needs independent agent sessions and permission to submit their research to the workbook. If a seat is unavailable, the skill gives you the next step so you can resume.
+Open your own initialized workbook and save any outstanding changes so you start with a clean Git working tree. The skill uses the filing-review commands introduced in workbook 0.4.0. You can check the version in the workbook’s root `workbook-release.toml`. It writes the note to the workbook’s private storage and answers in the language selected during setup. A full review needs independent agent sessions and permission to submit their research to the workbook. If a seat is unavailable, the skill gives you the next step so you can resume.
 
 ## Claude Desktop
 
 You can install `desk` from the app without installing the Claude Code CLI.
 
 1. In the sidebar, open **Customize**, then **Plugins**. Choose **Add** → **Add marketplace** → **Add from a repository**.
-2. Enter `https://github.com/portdive/skills` and sync the marketplace. Select **desk** and add it.
-3. Open the **Code** tab. Start a new **Local** session and select your workbook folder.
+2. Enter `https://github.com/portdive/skills` and sync the marketplace. This installs from the repository’s default branch. For the specific release, use the tagged Claude Code commands below. Select **desk** and add it.
+3. Open the **Code** tab. Start a new **Local** session and select your workbook folder. Desktop plugins sync to Claude Code when signed in with your Claude account on a supported version.
 4. Type `/` to find `desk:filing-note`. To review NVIDIA’s quarterly filing, send this in the chat.
 
 ```text
@@ -36,13 +36,13 @@ You can install `desk` from the app without installing the Claude Code CLI.
 $filing-note NVDA 10-Q Q3 FY2027
 ```
 
-[Desktop marketplace dialog](https://qontex.nl/en/handleidingen/chatgpt/marketplace) · [OpenAI’s marketplace guide](https://developers.openai.com/plugins/build/plugins#build-your-own-curated-plugin-list)
+[OpenAI’s marketplace guide](https://developers.openai.com/plugins/build/plugins#build-your-own-curated-plugin-list)
 
 ## Updates and license
 
 A tag pin keeps your installation on the selected release. To change it in Codex, remove the installed plugin and marketplace, then add them again with the new tag. In Claude Code, replace the marketplace pin and update the plugin. Start a fresh session to use the update. [Releases](https://github.com/portdive/skills/releases) · [Changelog](CHANGELOG.md)
 
-Maintainers can run `python3 -B verify_install.py` to check a tagged install in both hosts, then run the filing-note evaluation. A completed note also has a private reference for use by another authorized skill. [Evaluation](evals/filing-note/README.md) · [Skill handoff](plugins/desk/skills/filing-note/references/handoff.md)
+Maintainers can run `python3 -B verify_install.py` to install a local candidate in both hosts. After publication, check out the released tag and run `python3 -B verify_install.py --published` to verify installation from GitHub. A completed note also has a private reference. A calling skill checks the question, thesis, filing, cutoff and requested Risk listing before reusing the PM’s decision. [Evaluation](evals/filing-note/README.md) · [Skill handoff](plugins/desk/skills/filing-note/references/handoff.md)
 
 Choose either the [MIT License](LICENSE-MIT) or [Apache License 2.0](LICENSE-APACHE). Attribution is in [NOTICE](NOTICE).
 
