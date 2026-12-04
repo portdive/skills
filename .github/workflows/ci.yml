@@ -1,0 +1,35 @@
+name: Verify skills marketplace
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  package:
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - run: python -B -m unittest -v test_marketplace
+
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the two tested hosts
+        run: npm install --prefix "$RUNNER_TEMP/hosts" @openai/codex@0.172.0 @anthropic-ai/claude-code@2.1.336
+      - name: Rehearse a tagged install without GitHub or AI-provider credentials
+        run: PATH="$RUNNER_TEMP/hosts/node_modules/.bin:$PATH" python3 -B verify_install.py
