@@ -175,7 +175,7 @@ def release_tag(changelog, expected_tag):
     return tag
 
 
-def rehearse(scratch, *, published=False, expected_tag=None, book=None, review=None):
+def rehearse(scratch, *, published=False, expected_tag=None, book=None, review=None, expected_scope=None):
     env = os.environ.copy()
     changelog = run(["git", "show", "HEAD:CHANGELOG.md"], env, ROOT)
     tag = release_tag(changelog, expected_tag)
@@ -186,6 +186,7 @@ def rehearse(scratch, *, published=False, expected_tag=None, book=None, review=N
         return
     rehearsal = scratch / "with-consumer"
     rehearsal.mkdir()
+    resolved = []
     for install in verify(rehearsal, tag, with_consumer=True):
         consumer = install / "skills/note-reader/SKILL.md"
         producer = linked_skill(consumer, "filing-note")
@@ -193,15 +194,27 @@ def rehearse(scratch, *, published=False, expected_tag=None, book=None, review=N
         if (producer != (install / "skills/filing-note/SKILL.md").resolve() or
                 linked_skill(producer, "handoff contract") != protocol or linked_skill(protocol, "filing-note") != producer):
             raise ValueError("the installed caller, producer and handoff links disagree")
+        checker = linked_skill(protocol, "scope checker")
+        if checker != producer.parent / "scripts/note_scope.py":
+            raise ValueError("the installed handoff links to the wrong scope checker")
         if book:
             cli = [sys.executable, "-B", "scripts/research_review.py"]
             reference = json.loads(run([*cli, "note-ref", review], env, book))["reference"]
             note = json.loads(run([*cli, "read-note", reference], env, book))
+            if expected_scope is not None:
+                scoped_note = json.loads(run([sys.executable, "-B", str(checker), reference, *expected_scope], env, book))
+                if scoped_note != note:
+                    raise ValueError("the installed scope checker returned a different note")
+            resolved.append(note)
             if note["reference"] != reference or note["review_id"] != review or not note["sources"]:
                 raise ValueError("the verified note did not return the requested research")
     print("Both installed test consumers resolved the producer and its handoff contract.")
     if book:
+        if resolved[0] != resolved[1]:
+            raise ValueError("the installed consumers resolved different notes")
         print("Both paths resolved the same settled workbook review in fresh processes.")
+        if expected_scope is not None:
+            print("Both installed scope checkers matched the independently supplied filing scope.")
 
 
 if __name__ == "__main__":
@@ -210,13 +223,16 @@ if __name__ == "__main__":
     parser.add_argument("--tag", help="require the published tag to match this name")
     parser.add_argument("--chain", nargs=2, metavar=("SYNTHETIC_WORKBOOK", "REVIEW"),
                         help="also resolve a completed private filing review in a synthetic workbook")
+    parser.add_argument("--expect-scope", nargs=argparse.REMAINDER, help="scope checker arguments for the synthetic caller")
     args = parser.parse_args()
+    if args.expect_scope is not None and (not args.chain or not args.expect_scope):
+        parser.error("--expect-scope requires --chain and the caller's expected scope")
     if args.tag and not args.published:
         parser.error("--tag requires --published")
     with tempfile.TemporaryDirectory() as tmp:
         book, review = args.chain or (None, None)
         try:
             rehearse(Path(tmp).resolve(), published=args.published, expected_tag=args.tag,
-                     book=Path(book).resolve() if book else None, review=review)
+                     book=Path(book).resolve() if book else None, review=review, expected_scope=args.expect_scope)
         except ValueError as error:
             parser.exit(1, f"{error}\n")

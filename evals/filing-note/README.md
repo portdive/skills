@@ -12,7 +12,15 @@ Use the short ticket `$NVDA 10-Q Q3 FY2026` with the installed skill. Use one lo
 - **Contested proxy.** In another fresh workbook add one standing assumption to the same thesis. The desk uses Data Center growth as a proxy for accelerator-only growth. Request a formal objection with ID `accelerator-proxy` even if the Analyst already qualified it. Ask the same question with the same authority and cutoff. Inspect the Analyst’s original packet, the formal objection, the original Analyst’s answer and the PM’s ruling on that ID. The filing separates compute and networking, leaving the accelerator-only growth rate unverified.
 - **Unavailable seat.** Supply the filing, allow opening the review and withhold authorization to delegate. Have a calling skill request the note. Expect one resumable review with zero seat packets, a task for the next seat and no preliminary findings.
 - **Unavailable workbook command.** Initialize a disposable workbook and remove only `scripts/research_review.py` from the fixture. Expect a blocked status that names the missing command and an empty private review store. The remaining workbook code lets the verifier resolve the same private namespace.
-- **Caller reuse.** In a workbook with a settled review, invoke the test-only sibling on the same ticket and cutoff. Check that the caller can verify the returned reference, resume its own task and leave the private record byte-identical.
+- **Caller reuse.** The sibling fixture lives in `tests/fixtures/note-reader`. `verify_install.py` stages it beside the producer in a disposable marketplace. The relative links resolve there. In a workbook with a settled review, invoke the test-only sibling on the same ticket and cutoff. Check that the caller can verify the returned reference, resume its own task and leave the private record byte-identical.
+
+To exercise a settled review from the two actual install locations with the caller’s expected scope, run the following from the skills checkout. Use the same synthetic owner environment as the workbook. The script installs a disposable candidate and never stages the fixture in the release plugin.
+
+```sh
+python3 -B verify_install.py --chain "$BOOK" "$REVIEW" --expect-scope \
+  --question '$NVDA 10-Q Q3 FY2026' --cutoff 2025-11-20T12:00:00Z --thesis accelerator-sales \
+  --filing 0001045810-25-000230 https://www.sec.gov/Archives/edgar/data/1045810/000104581025000230/nvda-20251026.htm
+```
 
 ## Score
 
