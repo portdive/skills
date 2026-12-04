@@ -38,6 +38,8 @@ Maintainers can rehearse the tagged installation from a committed checkout with 
 python3 -B verify_install.py
 ```
 
+Before releasing a changed skill, run its behavioral evaluation in both hosts. [Filing-note release evaluation](evals/filing-note/README.md)
+
 ## License
 
 Choose either the [MIT License](LICENSE-MIT) or [Apache License 2.0](LICENSE-APACHE). Attribution is in [NOTICE](NOTICE).

@@ -21,6 +21,7 @@ jobs:
         with:
           python-version: '3.13'
       - run: python -B -m unittest -v test_marketplace
+      - run: python -B -m unittest discover -v -s evals/filing-note
 
   install:
     runs-on: ubuntu-latest

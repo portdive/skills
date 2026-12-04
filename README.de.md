@@ -38,6 +38,8 @@ Wer den Marktplatz pflegt, kann die Installation eines Tags mit beiden installie
 python3 -B verify_install.py
 ```
 
+Vor einer Freigabe den geänderten Skill in beiden Programmen mit echten Sitzungen prüfen. [Freigabetest für die Filing Note](evals/filing-note/README.md)
+
 ## Lizenz
 
 Du kannst die [MIT-Lizenz](LICENSE-MIT) oder die [Apache-Lizenz 2.0](LICENSE-APACHE) wählen. Die Urheberangabe steht in [NOTICE](NOTICE).
