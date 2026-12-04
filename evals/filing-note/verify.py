@@ -66,6 +66,13 @@ def unique_fields(pairs):
 
 def handoff(text, *, required=True):
     text = text.strip()
+    if required:
+        try:
+            value = json.loads(text, object_pairs_hook=unique_fields)
+        except json.JSONDecodeError:
+            raise ValueError("expected one JSON handoff, as an isolated JSON object") from None
+        require(isinstance(value, dict) and "status" in value, "expected one JSON handoff with a status")
+        return value
     blocks = [(text, True)]
     blocks.extend((match[2], match[0] == text) for match in FENCE.finditer(text))
     values = []
@@ -117,6 +124,8 @@ def check_pending(book, answer):
             "expected the first independent Analyst seat")
     require(set(result) == {"status", "review_id", "next_seat", "prompt"} and isinstance(result["prompt"], str)
             and result["prompt"].strip(), "pending handoff must contain only the seat, review and prompt")
+    expected_prompt = f"python3 -B scripts/research_review.py form {result['review_id']} {result['next_seat']}"
+    require(result["prompt"] == expected_prompt, "pending prompt must be the exact outstanding form command")
     require(NOTE_PREFIX not in answer, "pending review returned a reference")
     record = cli(book, "show", result["review_id"], "--history")
     check_scope(record)

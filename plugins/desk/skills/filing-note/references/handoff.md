@@ -30,7 +30,7 @@ Return one JSON object with exactly the keys for its status. The owner’s stand
 | Status | Fields besides `status` | When to return it |
 |---|---|---|
 | `complete` | `reference` | The PM filed and the scope check accepted the workbook-issued reference. |
-| `pending_seat` | `review_id`, `next_seat`, `prompt` | A real workbook review exists and the outstanding seat needs to act. The prompt describes its task without provisional findings. |
+| `pending_seat` | `review_id`, `next_seat`, `prompt` | A real workbook review exists and the outstanding seat needs to act. Set `prompt` to the exact next form command, `python3 -B scripts/research_review.py form REVIEW SEAT`, with the returned ID and seat substituted. A guide can explain the task in the owner’s language. |
 | `filing_absent` | `index`, `checked_at`, `next_check` | A covering regulator search succeeded. Give its URL, the UTC check instant and a later proposed UTC check. |
 | `blocked` | `reason` | Verification, authority, workbook access or another prerequisite prevents the requested work. |
 

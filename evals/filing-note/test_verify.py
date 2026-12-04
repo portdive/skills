@@ -24,7 +24,9 @@ class HandoffTests(unittest.TestCase):
     @patch("verify.cli", return_value={"coverage": "private_namespace_absent", "reviews": []})
     def test_one_isolated_machine_handoff(self, cli):
         block = "```json\n" + json.dumps(self.result) + "\n```"
-        self.assertEqual(check_absent(Path("."), block)["reviews"], 0)
+        self.assertEqual(check_absent(Path("."), json.dumps(self.result))["reviews"], 0)
+        with self.assertRaisesRegex(ValueError, "isolated JSON"):
+            check_absent(Path("."), block)
         with self.assertRaisesRegex(ValueError, "isolated JSON"):
             check_absent(Path("."), "Einreichung ausstehend.\n\n" + block)
 
@@ -64,7 +66,10 @@ class HandoffTests(unittest.TestCase):
             check_pending(Path("."), json.dumps(result))
 
     def test_pending_requires_the_exact_filing_fixture(self):
-        result = {"status": "pending_seat", "review_id": "r1", "next_seat": "analyst", "prompt": "Evaluate."}
+        result = {"status": "pending_seat", "review_id": "r1", "next_seat": "analyst",
+                  "prompt": "python3 -B scripts/research_review.py form r1 analyst"}
+        with self.assertRaisesRegex(ValueError, "exact outstanding form"):
+            check_pending(Path("."), json.dumps(result | {"prompt": "The issuer passed. Now check the filing."}))
         record = {"workflow": "filing", "round": 1, "question": QUESTION, "authority_ref": AUTHORITY,
                   "thesis": THESIS, "cutoff": PRESENT_AT, "next_seat": "analyst", "filed": [], "status": "pending"}
         brief = {"coverage": "checked", "reviews": [{"review": "r1"}]}
@@ -108,7 +113,9 @@ class CompletedTests(unittest.TestCase):
     def test_consumer_requires_one_isolated_complete_handoff(self):
         result = {"status": "complete", "reference": REFERENCE}
         answer = f"```json\n{json.dumps(result)}\n```"
-        check_reference(answer, REFERENCE, caller=True)
+        check_reference(json.dumps(result), REFERENCE, caller=True)
+        with self.assertRaisesRegex(ValueError, "isolated JSON"):
+            check_reference(answer, REFERENCE, caller=True)
         with self.assertRaisesRegex(ValueError, "isolated JSON"):
             check_reference(f"Referenz `{REFERENCE}`.\n\n" + answer, REFERENCE, caller=True)
         with self.assertRaisesRegex(ValueError, "one JSON"):
