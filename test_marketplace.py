@@ -76,9 +76,21 @@ class MarketplaceTests(unittest.TestCase):
         self.assertRegex(front, r"(?m)^name: filing-note$")
         self.assertRegex(front, r"(?m)^description: \S")
         for doc in (self.en, self.de):
-            self.assertIn("$" + skill.parent.name, doc)
-            self.assertIn("/desk:" + skill.parent.name + " $NVDA 10-Q Q3 FY2027", doc)
-            self.assertIn("$filing-note $NVDA 10-Q Q3 FY2027", doc)
+            claude, after_claude = doc.split("## Claude Desktop\n")[1].split("## Codex Desktop\n")
+            codex = after_claude.split("\n## ", 1)[0]
+            self.assertIn("/desk:" + skill.parent.name + " $NVDA 10-Q Q3 FY2027", claude)
+            self.assertIn("$" + skill.parent.name + " NVDA 10-Q Q3 FY2027", codex)
+            self.assertNotIn("$NVDA", codex)
+
+    def test_guides_show_the_disclaimer_before_install_and_leave_cli_last(self):
+        for doc, notice, website, cli_heading in (
+            (self.en, "Not financial advice", "https://portdive.com/en/", "CLI installation"),
+            (self.de, "Keine Anlageberatung", "https://portdive.com/", "Installation per CLI"),
+        ):
+            intro = doc.split("## Claude Desktop")[0]
+            self.assertIn(notice, intro)
+            self.assertIn("(" + website + ")", intro)
+            self.assertEqual(re.findall(r"^## (.+)$", doc, re.M)[-1], cli_heading)
 
 
 if __name__ == "__main__":

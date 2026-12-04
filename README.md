@@ -1,47 +1,67 @@
-# `portdive` skills
+# `portdive` desk skills
 
 [Deutsch](README.de.md)
 
-This public marketplace distributes optional agent skills for Codex and Claude Code. The **desk** plugin includes **filing-note**. It verifies an issuer filing, convenes independent research and challenge, keeps one reply from the original Analyst and hands the evidence to the PM for a decision. A missing filing yields a dated status and next check.
+What does a new company filing change in your investment thesis? The `desk` plugin gives Claude Code and Codex a skill called `filing-note`. An Analyst reads the filing against your thesis, an independent Challenger tests the findings, and the original Analyst replies once. The Portfolio Manager rules on each objection and records the sources in your workbook. If the filing is still outstanding, you get the time of the check and when to look again.
 
-## Install
+**Not financial advice.** `portdive` supports investment research using simulated portfolios. No personalized buy, sell, or hold recommendations. You make your own investment decisions. [About `portdive`](https://portdive.com/en/)
 
-Marketplace `v0.1.0` contains the `desk` plugin at version 0.1.0. Install it from the public tag. To run it, use a workbook that supports the filing-note handoff introduced in workbook 0.4.0. Access to a personal workbook is granted by its publisher. The notes stay in the selected workbook’s private storage.
+## Before you start
 
-In Codex, run these terminal commands and start a fresh session in your workbook.
+Open your own initialized workbook and save any outstanding changes so you start with a clean Git working tree. The skill uses the filing-review commands introduced in workbook 0.4.0. It writes the note to the workbook’s private storage and answers in the language selected during setup. A full review needs independent agent sessions and permission to submit their research to the workbook. If a seat is unavailable, the skill gives you the next step so you can resume.
 
-```sh
-codex plugin marketplace add portdive/skills@v0.1.0
-codex plugin add desk@portdive
+## Claude Desktop
+
+You can install `desk` from the app without installing the Claude Code CLI.
+
+1. In the sidebar, open **Customize**, then **Plugins**. Choose **Add** → **Add marketplace** → **Add from a repository**.
+2. Enter `https://github.com/portdive/skills` and sync the marketplace. Select **desk** and add it.
+3. Open the **Code** tab. Start a new **Local** session and select your workbook folder.
+4. Type `/` to find `desk:filing-note`. To review NVIDIA’s quarterly filing, send this in the chat.
+
+```text
+/desk:filing-note $NVDA 10-Q Q3 FY2027
 ```
 
-In Claude Code, run these commands in the workbook session.
+[Claude’s plugin guide](https://support.claude.com/en/articles/13837440-use-plugins-in-claude)
+
+## Codex Desktop
+
+1. In the ChatGPT desktop app, open **Plugins** in the sidebar. Choose **Add** → **Add a marketplace**.
+2. Enter `portdive/skills` under **Source**. To pin the release, enter `v0.1.0` under **Git ref** once the tag appears in [Releases](https://github.com/portdive/skills/releases). Choose **Add marketplace**.
+3. In the Plugins Directory, select **portdive skills**, choose **desk** and install it. If the marketplace is missing, restart the app. You can also register it with the first Codex CLI command below, then reopen the directory.
+4. Start a new local Codex chat in your workbook folder. Type `$` to select `filing-note`, then add the ticker and filing. The dollar sign selects the skill. Enter the ticker as `NVDA`.
+
+```text
+$filing-note NVDA 10-Q Q3 FY2027
+```
+
+[Desktop marketplace dialog](https://qontex.nl/en/handleidingen/chatgpt/marketplace) · [OpenAI’s marketplace guide](https://developers.openai.com/plugins/build/plugins#build-your-own-curated-plugin-list)
+
+## Updates and license
+
+A tag pin keeps your installation on the selected release. To change it in Codex, remove the installed plugin and marketplace, then add them again with the new tag. In Claude Code, replace the marketplace pin and update the plugin. Start a fresh session to use the update. [Releases](https://github.com/portdive/skills/releases) · [Changelog](CHANGELOG.md)
+
+Maintainers can run `python3 -B verify_install.py` to check a tagged install in both hosts, then run the filing-note evaluation. A completed note also has a private reference for use by another authorized skill. [Evaluation](evals/filing-note/README.md) · [Skill handoff](plugins/desk/skills/filing-note/references/handoff.md)
+
+Choose either the [MIT License](LICENSE-MIT) or [Apache License 2.0](LICENSE-APACHE). Attribution is in [NOTICE](NOTICE).
+
+## CLI installation
+
+These commands pin the marketplace to `v0.1.0`. Use them once that tag is published.
+
+**Claude Code** — enter these in a Claude Code terminal session.
 
 ```text
 /plugin marketplace add portdive/skills@v0.1.0
 /plugin install desk@portdive
 ```
 
-## Use
-
-In Claude Code, enter `/desk:filing-note $NVDA 10-Q Q3 FY2027`. In Codex, enter `$filing-note $NVDA 10-Q Q3 FY2027`. Both accept `NVDA` or `$NVDA`. The desk asks what the filing changes in your thesis. A completed note returns a private reference that another authorized skill can verify. [Skill handoff](plugins/desk/skills/filing-note/references/handoff.md)
-
-The skill instructions are maintained in English. The guide reads the selected workbook’s language and uses it for the conversation and the PM decision. English is the default. References, filing identifiers and original quotations remain traceable. The guide can resume from a pending handoff when an independent session becomes available. The owner makes real trading decisions.
-
-For a full review, enable independent agent sessions and let the host run the workbook commands and submit private research packets. The workbook accepts a packet through standard input or from a local JSON file. A restricted session can hand back the pending step and resume it later.
-
-## Updates
-
-A tag pin keeps an installation on that version. Choose the next compatible skills tag from [Releases](https://github.com/portdive/skills/releases). To replace a pin in Codex, remove the installed plugin and its marketplace, then repeat the install commands with the new tag. In Claude Code, replace the marketplace pin and update the plugin. Restart the workbook session and check the installed version.
-
-Maintainers can rehearse the tagged installation from a committed checkout with both clients installed. The check compares the installed skill bytes with the checkout and uses disposable settings.
+**Codex CLI** — run these in your shell.
 
 ```sh
-python3 -B verify_install.py
+codex plugin marketplace add portdive/skills@v0.1.0
+codex plugin add desk@portdive
 ```
 
-Before releasing a changed skill, run its behavioral evaluation in both hosts. [Filing-note release evaluation](evals/filing-note/README.md)
-
-## License
-
-Choose either the [MIT License](LICENSE-MIT) or [Apache License 2.0](LICENSE-APACHE). Attribution is in [NOTICE](NOTICE).
+Start a new session in your workbook and use the NVIDIA example for your host above.
