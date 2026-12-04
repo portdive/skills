@@ -9,13 +9,16 @@ import unittest
 
 
 SCOPE_CHECK = (Path(__file__).resolve().parents[2] / "plugins/desk/skills/filing-note/scripts/note_scope.py")
-REFERENCE = "filing-note-v1:fixture:" + "a" * 64
+REVIEW = "fixture"
+REFERENCE = f"filing-note-v1:{REVIEW}:" + "a" * 64
 QUESTION = "Belegt der Bericht ein eigenständiges Wachstum bei Beschleunigern?"
 CUTOFF = "2025-11-20T12:00:00Z"
 FILING = ("test-100", "https://regulator.example/filings/10-q.html")
 AMENDMENT = ("test-101", "https://regulator.example/filings/document?id=101")
 PRIVATE_DECISION = "Private German decision fixture"
 PRIVATE_MARK = "Private exact mark fixture"
+PRIVATE_AUTHORITY = "Unshared owner instruction"
+PRIVATE_PACKET = "Unshared seat packet"
 
 
 def reviewed(filing):
@@ -29,21 +32,47 @@ class NoteScopeTests(unittest.TestCase):
         self.workbook_cli = self.book / "scripts/research_review.py"
         self.workbook_cli.parent.mkdir()
         self.workbook_cli.write_text(
+            "import json\n"
             "from pathlib import Path\n"
             "import sys\n"
-            f"assert sys.argv[1:] == ['read-note', {REFERENCE!r}]\n"
+            f"assert sys.argv[1:] in (['read-note', {REFERENCE!r}], ['show', {REVIEW!r}])\n"
             "assert sys.stdin.read() == ''\n"
-            "print(Path('note.json').read_text(encoding='utf-8'))\n",
+            "log = Path('calls')\n"
+            "show_called = log.exists() and 'show' in log.read_text(encoding='utf-8')\n"
+            "with log.open('a', encoding='utf-8') as calls:\n"
+            "    calls.write(sys.argv[1] + '\\n')\n"
+            "if sys.argv[1] == 'show':\n"
+            "    print(Path('review.json').read_text(encoding='utf-8'))\n"
+            "elif show_called and Path('after-show.json').exists():\n"
+            "    response = json.loads(Path('after-show.json').read_text(encoding='utf-8'))\n"
+            "    if 'error' in response:\n"
+            "        raise SystemExit(response['error'])\n"
+            "    print(json.dumps(response))\n"
+            "else:\n"
+            "    print(Path('note.json').read_text(encoding='utf-8'))\n",
             encoding="utf-8",
         )
-        self.note = {"reference": REFERENCE, "question": QUESTION, "cutoff": CUTOFF,
+        self.note = {"reference": REFERENCE, "review_id": REVIEW, "round": 1, "question": QUESTION, "cutoff": CUTOFF,
                      "thesis": {"kind": "local", "slug": "accelerator-sales"}, "risk_instrument": None, "risk": None,
                      "decision": {"outcome": "revise", "reasoning": PRIVATE_DECISION},
                      "sources": [reviewed(FILING), "Note 13, Data Center end-market revenue"]}
+        self.analyst_sources = None
+        self.review_fields = {}
+        self.after_show = None
 
     def cli(self, *mode, question=QUESTION, cutoff=CUTOFF, thesis=("--thesis", "accelerator-sales"),
             filings=(FILING,), risk=None):
         (self.book / "note.json").write_text(json.dumps(self.note, ensure_ascii=False), encoding="utf-8")
+        (self.book / "calls").unlink(missing_ok=True)
+        if self.after_show is not None:
+            (self.book / "after-show.json").write_text(json.dumps(self.after_show), encoding="utf-8")
+        original_sources = self.note["sources"] if self.analyst_sources is None else self.analyst_sources
+        review = {"review_id": REVIEW, "round": 1, "workflow": "filing", "status": "complete",
+                  "authority_ref": PRIVATE_AUTHORITY, "current_round": {"filings": {
+                      "analyst": {"claim": PRIVATE_PACKET, "evidence": [{"ref": ref} for ref in original_sources]},
+                      "challenger": {"evidence": [{"ref": ref} for ref in self.note["sources"]]},
+                  }}} | self.review_fields
+        (self.book / "review.json").write_text(json.dumps(review), encoding="utf-8")
         if not mode:
             mode = (REFERENCE,)
         argv = [sys.executable, "-B", str(SCOPE_CHECK), *mode, "--question", question, "--cutoff", cutoff, *thesis]
@@ -57,7 +86,7 @@ class NoteScopeTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2, result)
         self.assertEqual(result.stdout, "")
         self.assertIn(reason, json.loads(result.stderr)["reason"])
-        for content in (PRIVATE_DECISION, PRIVATE_MARK, FILING[1], AMENDMENT[1]):
+        for content in (PRIVATE_DECISION, PRIVATE_MARK, PRIVATE_AUTHORITY, PRIVATE_PACKET, FILING[1], AMENDMENT[1]):
             self.assertNotIn(content, result.stderr)
 
     def test_exact_scope_preserves_the_note_and_accepts_equivalent_utc_spellings(self):
@@ -68,6 +97,31 @@ class NoteScopeTests(unittest.TestCase):
         self.assertEqual(result.stderr, "")
         self.assertEqual(json.loads(result.stdout), self.note)
         self.assertEqual(json.loads(original.read_text(encoding="utf-8")), self.note)
+        self.assertEqual((self.book / "calls").read_text(encoding="utf-8").splitlines(), ["read-note", "show", "read-note"])
+        self.assertNotIn(PRIVATE_AUTHORITY, result.stdout)
+        self.assertNotIn(PRIVATE_PACKET, result.stdout)
+
+    def test_challenger_marker_cannot_replace_the_original_analyst_citation(self):
+        self.analyst_sources = ["Local Analyst evidence without a marker"]
+        self.assert_rejected(self.cli(), "original Analyst packet has no readable reviewed filing sources")
+        self.note["sources"].append(reviewed(AMENDMENT))
+        self.analyst_sources = [reviewed(FILING)]
+        self.assert_rejected(self.cli(filings=(FILING, AMENDMENT)), "original Analyst packet's reviewed filing set")
+
+    def test_snapshot_must_match_the_review_id_round_workflow_and_status(self):
+        for changed in ({"review_id": "other"}, {"round": 2}, {"workflow": "thesis"}, {"status": "pending"}):
+            with self.subTest(changed=changed):
+                self.review_fields = changed
+                self.assert_rejected(self.cli(), "unavailable for the verified filing round")
+
+    def test_reference_is_rechecked_after_show_when_a_round_reopens(self):
+        self.after_show = {"error": f"{PRIVATE_PACKET}: the current filing review is pending"}
+        self.assert_rejected(self.cli(), "could not verify the note reference")
+        self.assertEqual((self.book / "calls").read_text(encoding="utf-8").splitlines(), ["read-note", "show", "read-note"])
+
+    def test_an_inconsistent_final_projection_is_rejected(self):
+        self.after_show = self.note | {"decision": {"outcome": "defer", "reasoning": PRIVATE_PACKET}}
+        self.assert_rejected(self.cli(), "verified filing note changed")
 
     def test_earlier_and_later_cutoffs_leave_the_decision_private(self):
         for cutoff in ("2025-11-19T22:00:00Z", "2025-11-20T13:00:00Z"):

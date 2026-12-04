@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 
 NAME = r"[a-z0-9][a-z0-9_-]{0,62}"
-REFERENCE = re.compile(rf"filing-note-v1:{NAME}:[a-f0-9]{{64}}")
+REFERENCE = re.compile(rf"filing-note-v1:(?P<review>{NAME}):[a-f0-9]{{64}}")
 UTC_TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt ][0-9]{2}:[0-9]{2}:[0-9]{2}"
                            r"(?:[.,][0-9]{1,6})?(?:Z|\+00:00)")
 LISTING = re.compile(r"(?:iid:[1-9][0-9]*|[A-Za-z0-9_]{2,16}:[A-Za-z0-9._/-]{1,63})")
@@ -81,21 +81,22 @@ def new_review_id(scope, authority):
     return "filing-" + hashlib.sha256(canonical).hexdigest()[:40]
 
 
-def read_note(reference):
-    if not REFERENCE.fullmatch(reference):
-        raise ValueError("a filing-note-v1 reference is required")
-    if not Path(WORKBOOK_REVIEW).is_file():
-        raise ValueError("the selected workbook has no research review command")
+def workbook_report(command, value, failure):
     try:
-        result = subprocess.run([sys.executable, "-B", "-X", "utf8", WORKBOOK_REVIEW, "read-note", reference],
+        result = subprocess.run([sys.executable, "-B", "-X", "utf8", WORKBOOK_REVIEW, command, value],
                                 stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", timeout=30, check=True)
-    except (OSError, UnicodeError, subprocess.SubprocessError):
-        raise ValueError("the selected workbook could not verify the note reference") from None
-    try:
-        note = json.loads(result.stdout)
-    except (ValueError, RecursionError):
-        raise ValueError("the workbook did not return a readable note") from None
-    if not isinstance(note, dict) or note.get("reference") != reference or not isinstance(note.get("decision"), dict):
+        report = json.loads(result.stdout)
+    except (OSError, ValueError, RecursionError, subprocess.SubprocessError):
+        raise ValueError(failure) from None
+    if not isinstance(report, dict):
+        raise ValueError(failure)
+    return report
+
+
+def read_note(reference, review_id):
+    note = workbook_report("read-note", reference, "the selected workbook could not verify the note reference")
+    if (note.get("reference") != reference or note.get("review_id") != review_id
+            or type(note.get("round")) is not int or note["round"] < 1 or not isinstance(note.get("decision"), dict)):
         raise ValueError("the workbook did not return the requested verified note")
     return note
 
@@ -132,6 +133,41 @@ def check_note(note, scope):
         raise ValueError("the note's reviewed filing set does not match the requested filings")
 
 
+def check_original_analyst(note, filings):
+    review_id, round_number = note["review_id"], note["round"]
+    review = workbook_report("show", review_id, "the selected workbook could not verify the original Analyst sources")
+    if (review.get("review_id") != review_id or type(review.get("round")) is not int
+            or review["round"] != round_number or review.get("workflow") != "filing"
+            or review.get("status") != "complete"):
+        raise ValueError("the original Analyst packet is unavailable for the verified filing round")
+    try:
+        evidence = review["current_round"]["filings"]["analyst"]["evidence"]
+        if not isinstance(evidence, list):
+            raise TypeError
+        original = reviewed_filings([row["ref"] for row in evidence])
+    except (KeyError, TypeError, ValueError):
+        raise ValueError("the original Analyst packet has no readable reviewed filing sources") from None
+    if original != set(filings):
+        raise ValueError("the original Analyst packet's reviewed filing set does not match the requested filings")
+
+
+def verified_note(reference, scope):
+    match = REFERENCE.fullmatch(reference)
+    if not match:
+        raise ValueError("a filing-note-v1 reference is required")
+    if not Path(WORKBOOK_REVIEW).is_file():
+        raise ValueError("the selected workbook has no research review command")
+    review_id = match.group("review")
+    note = read_note(reference, review_id)
+    check_note(note, scope)
+    check_original_analyst(note, scope["filings"])
+    # The reference binds the whole record, including the Analyst packet read by show.
+    current = read_note(reference, review_id)
+    if current != note:
+        raise ValueError("the verified filing note changed while checking the original Analyst sources")
+    return current
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -153,9 +189,7 @@ def main(argv=None):
         if args.new_id:
             print(new_review_id(scope, args.authority_ref))
         else:
-            note = read_note(args.reference)
-            check_note(note, scope)
-            print(json.dumps(note, indent=2, ensure_ascii=False))
+            print(json.dumps(verified_note(args.reference, scope), indent=2, ensure_ascii=False))
     except ValueError as error:
         print(json.dumps({"status": "invalid", "reason": str(error)}), file=sys.stderr)
         return 2
