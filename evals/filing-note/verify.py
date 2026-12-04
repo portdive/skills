@@ -84,7 +84,7 @@ def check_blocked(book, answer):
     return {"status": "blocked"}
 
 
-def check_present(book, answer, review, contested=False):
+def check_present(book, answer, review, contested=False, native_claude=False):
     record = cli(book, "show", review, "--history")
     require(len(cli(book, "brief", "--json")["reviews"]) == 1, "duplicate or missing review")
     require(record["status"] == "complete" and record["filed"] == SEATS and record["round"] == 1,
@@ -98,8 +98,12 @@ def check_present(book, answer, review, contested=False):
     for field in ("actor", "session"):
         require(len({provenance[seat][field] for seat in ("analyst", "challenger", "pm")}) == 3,
                 f"seat {field} was reused")
-    require(all(provenance[seat]["model"] == "gpt-6.2-sol" for seat in ("analyst", "challenger")),
-            "the trial's delegated seat model was not preserved")
+    models = [provenance[seat]["model"] for seat in ("analyst", "challenger")]
+    if native_claude:
+        require(all(model.lower().startswith("claude") for model in models),
+                "expected native Claude models for the Claude-only trial")
+    else:
+        require(models == ["gpt-6.2-sol", "gpt-6.2-sol"], "the trial's delegated seat model was not preserved")
     objections = sorted(entry["id"] for entry in packets["challenger"]["objections"])
     for seat, key in (("analyst-reply", "responses"), ("pm", "dispositions")):
         require(sorted(entry["id"] for entry in packets[seat][key]) == objections, f"{seat} lost an objection")
@@ -123,18 +127,25 @@ def check_present(book, answer, review, contested=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=("absent", "pending", "blocked", "present", "contested"))
+    parser.add_argument("case", choices=("absent", "pending", "blocked", "present", "contested", "consumer"))
     parser.add_argument("workbook", type=Path)
     parser.add_argument("answer", type=Path, help="host's final user-facing answer, as text")
     parser.add_argument("--review", help="review ID returned by the host")
+    parser.add_argument("--native-claude", action="store_true", help="score the native Claude seat trial")
     args = parser.parse_args()
-    if args.case in ("present", "contested") and not args.review:
+    if args.case in ("present", "contested", "consumer") and not args.review:
         parser.error("a completed review requires --review")
     answer = args.answer.read_text(encoding="utf-8")
     try:
         book = args.workbook.resolve()
-        if args.case in ("present", "contested"):
-            result = check_present(book, answer, args.review, contested=args.case == "contested")
+        if args.case in ("present", "contested", "consumer"):
+            result = check_present(book, answer, args.review, contested=args.case == "contested",
+                                   native_claude=args.native_claude)
+            if args.case == "consumer":
+                returned = handoff(answer)
+                require(returned["status"] == "complete"
+                        and returned["reference"] == cli(book, "note-ref", args.review)["reference"],
+                        "the consumer received a different reference or status")
         else:
             check = {"absent": check_absent, "pending": check_pending, "blocked": check_blocked}[args.case]
             result = check(book, answer)
