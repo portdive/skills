@@ -34,3 +34,5 @@ Independently inspect the host traces for a real Analyst session, a different Ch
 For a Claude-only trial, enable native Claude research agents, require a formal objection and score with `contested --native-claude`. Verify native agent IDs and the return to the original Analyst against the host trace.
 
 Record the tested revisions, hosts, result of each case and any intervention. Hosted inference is a release rehearsal. Package CI can run without provider credentials.
+
+[December 4 rehearsal and corrections](2026-12-04.md)

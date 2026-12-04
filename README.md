@@ -28,6 +28,8 @@ In Claude Code, enter `/desk:filing-note $NVDA 10-Q Q3 FY2027`. In Codex, enter 
 
 The skill instructions are maintained in English. The guide reads the selected workbook’s language and uses it for the conversation and the PM decision. English is the default. References, filing identifiers and original quotations remain traceable. The guide can resume from a pending handoff when an independent session becomes available. The owner makes real trading decisions.
 
+For a full review, enable independent agent sessions and let the host run the workbook commands and submit private research packets. The workbook accepts a packet through standard input or from a local JSON file. A restricted session can hand back the pending step and resume it later.
+
 ## Updates
 
 A tag pin keeps an installation on that version. Choose the next compatible skills tag from [Releases](https://github.com/portdive/skills/releases). To replace a pin in Codex, remove the installed plugin and its marketplace, then repeat the install commands with the new tag. In Claude Code, replace the marketplace pin and update the plugin. Restart the workbook session and check the installed version.

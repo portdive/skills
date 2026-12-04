@@ -28,6 +28,8 @@ Gib in Claude Code `/desk:filing-note $NVDA 10-Q Q3 FY2027` ein, in Codex `$fili
 
 Die Skill-Anweisungen sind auf Englisch. Wählst du im Setup **Deutsch**, erklärt der Assistent die Fragen, Befunde und die Entscheidung des Portfoliomanagers auf Deutsch. Ohne Sprachwahl gilt Englisch. Originalzitate, Quellen, Kennungen und Bestätigungstexte bleiben erhalten. Fehlt eine unabhängige Sitzung, zeigt der Assistent die ausstehende Übergabe an. Über echte Transaktionen entscheidest du selbst.
 
+Für die vollständige Prüfung muss der Assistent unabhängige Sitzungen starten, die Workbook-Befehle ausführen und die privaten Beiträge der Analysten einreichen können. Das Workbook liest sie über die Standardeingabe oder aus einer lokalen JSON-Datei. Fehlt eine Berechtigung, zeigt der Assistent den offenen Schritt an und kann ihn später fortsetzen.
+
 ## Aktualisierungen
 
 Die Installation bleibt auf dem angegebenen Tag. Wähle die nächste kompatible Version unter [Releases](https://github.com/portdive/skills/releases). Entferne in Codex das installierte Plugin und den Marktplatz und wiederhole die Installation mit dem neuen Tag. Ersetze in Claude Code den Tag des Marktplatzes und aktualisiere das Plugin. Starte die Workbook-Sitzung neu und prüfe die installierte Version.
