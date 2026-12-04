@@ -10,6 +10,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from urllib.error import URLError
+from urllib.request import Request, urlopen
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
@@ -27,13 +29,17 @@ def run(argv, env, cwd, *, text=True):
 def isolated_environment(scratch, published):
     env = os.environ.copy()
     for key in ("GIT_ASKPASS", "GIT_CONFIG_PARAMETERS", "GITHUB_TOKEN", "GH_TOKEN", "OPENAI_API_KEY",
-                "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
+                "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN",
+                "CLAUDE_CODE_PLUGIN_SEED_DIR", "NETRC", "CURL_HOME"):
         env.pop(key, None)
-    env.update(GIT_CONFIG_GLOBAL=str(scratch / "gitconfig"), GIT_CONFIG_NOSYSTEM="1",
+    home = str(scratch / "home")
+    env.update(HOME=home, USERPROFILE=home, GH_CONFIG_DIR=str(scratch / "gh"),
+               GIT_CONFIG_GLOBAL=str(scratch / "gitconfig"), GIT_CONFIG_NOSYSTEM="1",
                GIT_CONFIG_COUNT="0", GIT_ALLOW_PROTOCOL="https" if published else "file",
                GIT_TERMINAL_PROMPT="0", CODEX_HOME=str(scratch / "codex"),
-               CLAUDE_CONFIG_DIR=str(scratch / "claude"), DISABLE_TELEMETRY="1")
-    for folder in ("codex", "claude"):
+               CLAUDE_CONFIG_DIR=str(scratch / "claude"), CLAUDE_CODE_PLUGIN_PREFER_HTTPS="1",
+               CLAUDE_CODE_PLUGIN_CACHE_DIR=str(scratch / "claude" / "plugins"), DISABLE_TELEMETRY="1")
+    for folder in ("home", "codex", "claude"):
         (scratch / folder).mkdir()
     return env
 
@@ -87,17 +93,47 @@ def validate_install(path, application_home, expected):
     return path
 
 
+def github_tag(tag_object):
+    url = f"https://api.github.com/repos/{REPOSITORY}/git/tags/{tag_object}"
+    request = Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "portdive-skills"})
+    try:
+        with urlopen(request, timeout=30) as response:
+            return json.load(response)
+    except URLError as error:
+        raise ValueError(f"GitHub's verification for tag object {tag_object} is unavailable: {error.reason}") from None
+
+
+def verify_published_tag(repo, env, ref, checkout):
+    tag = ref.removeprefix("refs/tags/")
+    tag_object = run(["git", "rev-parse", "--verify", ref], env, repo).strip()
+    if run(["git", "cat-file", "-t", tag_object], env, repo).strip() != "tag":
+        raise ValueError(f"published {tag} must be a signed annotated tag")
+    released = run(["git", "rev-parse", "--verify", ref + "^{commit}"], env, repo).strip()
+    if released != checkout:
+        raise ValueError(f"published {tag} points to {released}. Check out that tag before verifying it.")
+    receipt = github_tag(tag_object)
+    target = receipt.get("object", {})
+    if (receipt.get("tag"), receipt.get("sha"), target.get("type"), target.get("sha")) != (
+            tag, tag_object, "commit", checkout):
+        raise ValueError(f"GitHub's tag object for {tag} does not match the fetched tag and checked-out commit")
+    verification = receipt.get("verification") or {}
+    if verification.get("verified") is not True or verification.get("reason") != "valid":
+        raise ValueError(f"GitHub has not verified the signature on {tag}: {verification.get('reason', 'unavailable')}")
+    print(f"GitHub verified the signature on {tag} ({tag_object}), which points to {released}.")
+
+
 def verify(scratch, tag, *, published=False, with_consumer=False):
     env = isolated_environment(scratch, published)
     ref = "refs/tags/" + tag
     if published:
         repo = scratch / "published.git"
         remote = "https://github.com/" + REPOSITORY + ".git"
-        run(["git", "clone", "--bare", "--depth", "1", "--branch", tag, remote, str(repo)], env, scratch)
-        released = run(["git", "rev-parse", "--verify", ref + "^{commit}"], env, repo).strip()
+        try:
+            run(["git", "clone", "--bare", "--depth", "1", "--branch", tag, remote, str(repo)], env, scratch)
+        except subprocess.CalledProcessError:
+            raise ValueError(f"Cannot fetch {tag} anonymously. Check that {REPOSITORY} is public and the tag exists.") from None
         checkout = run(["git", "rev-parse", "--verify", "HEAD"], env, ROOT).strip()
-        if released != checkout:
-            raise ValueError(f"published {tag} points to {released}. Check out that tag before verifying it.")
+        verify_published_tag(repo, env, ref, checkout)
     else:
         repo = candidate_mirror(scratch, env, tag, with_consumer=with_consumer)
     expected = tagged_package(repo, env, ref)
@@ -129,10 +165,20 @@ def linked_skill(path, label):
     return (path.parent / match[1]).resolve(strict=True)
 
 
-def rehearse(scratch, published=False, book=None, review=None):
+def release_tag(changelog, expected_tag):
+    match = re.search(r"^## (v[0-9]+\.[0-9]+\.[0-9]+)$", changelog, re.M)
+    if not match:
+        raise ValueError("the committed changelog has no release version")
+    tag = match[1]
+    if expected_tag is not None and tag != expected_tag:
+        raise ValueError(f"release tag {expected_tag} does not match the committed changelog version {tag}")
+    return tag
+
+
+def rehearse(scratch, *, published=False, expected_tag=None, book=None, review=None):
     env = os.environ.copy()
     changelog = run(["git", "show", "HEAD:CHANGELOG.md"], env, ROOT)
-    tag = re.search(r"^## (v[0-9]+\.[0-9]+\.[0-9]+)$", changelog, re.M).group(1)
+    tag = release_tag(changelog, expected_tag)
     release = scratch / ("published" if published else "candidate")
     release.mkdir()
     verify(release, tag, published=published)
@@ -161,9 +207,16 @@ def rehearse(scratch, published=False, book=None, review=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--published", action="store_true", help="verify the published tag at this checkout")
+    parser.add_argument("--tag", help="require the published tag to match this name")
     parser.add_argument("--chain", nargs=2, metavar=("SYNTHETIC_WORKBOOK", "REVIEW"),
                         help="also resolve a completed private filing review in a synthetic workbook")
     args = parser.parse_args()
+    if args.tag and not args.published:
+        parser.error("--tag requires --published")
     with tempfile.TemporaryDirectory() as tmp:
         book, review = args.chain or (None, None)
-        rehearse(Path(tmp).resolve(), args.published, Path(book).resolve() if book else None, review)
+        try:
+            rehearse(Path(tmp).resolve(), published=args.published, expected_tag=args.tag,
+                     book=Path(book).resolve() if book else None, review=review)
+        except ValueError as error:
+            parser.exit(1, f"{error}\n")

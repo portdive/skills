@@ -1,9 +1,15 @@
 """Contracts shared by the two install guides and the two plugin hosts."""
 
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
 import re
+import tempfile
 import unittest
+from unittest.mock import patch
+
+from verify_install import isolated_environment, release_tag, run, verify_published_tag
 
 ROOT = Path(__file__).resolve().parent
 VERSION = r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)"
@@ -92,6 +98,64 @@ class MarketplaceTests(unittest.TestCase):
             self.assertIn(notice, intro)
             self.assertIn("(" + website + ")", intro)
             self.assertEqual(re.findall(r"^## (.+)$", doc, re.M)[-1], cli_heading)
+
+
+class ReleaseTagTests(unittest.TestCase):
+    tag = "v0.1.0"
+    ref = "refs/tags/" + tag
+
+    @classmethod
+    def setUpClass(cls):
+        scratch = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(scratch.cleanup)
+        cls.repo = Path(scratch.name)
+        cls.env = isolated_environment(cls.repo, published=False)
+        git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid"]
+        run([*git, "init", "-q"], cls.env, cls.repo)
+        run([*git, "commit", "-qm", "Other commit", "--allow-empty"], cls.env, cls.repo)
+        cls.other_commit = run([*git, "rev-parse", "HEAD"], cls.env, cls.repo).strip()
+        run([*git, "commit", "-qm", "Release commit", "--allow-empty"], cls.env, cls.repo)
+        run([*git, "tag", "-a", cls.tag, "-m", "Test release"], cls.env, cls.repo)
+        run([*git, "tag", "v0.1.1"], cls.env, cls.repo)
+        cls.commit = run([*git, "rev-parse", "HEAD"], cls.env, cls.repo).strip()
+        cls.tag_object = run([*git, "rev-parse", cls.ref], cls.env, cls.repo).strip()
+
+    def github_receipt(self, commit=None, verified=True):
+        return {"tag": self.tag, "sha": self.tag_object, "object": {"type": "commit", "sha": commit or self.commit},
+                "verification": {"verified": verified, "reason": "valid" if verified else "unsigned"}}
+
+    def test_release_workflow_rejects_another_tag_name(self):
+        with self.assertRaisesRegex(ValueError, "does not match the committed changelog"):
+            release_tag("## v0.1.0\n", "v0.1.1")
+
+    def test_lightweight_tag_fails_before_calling_github(self):
+        with patch("verify_install.github_tag") as github:
+            with self.assertRaisesRegex(ValueError, "must be a signed annotated tag"):
+                verify_published_tag(self.repo, self.env, "refs/tags/v0.1.1", self.commit)
+            github.assert_not_called()
+
+    def test_tag_pointing_to_a_different_checkout_fails_before_calling_github(self):
+        with patch("verify_install.github_tag") as github:
+            with self.assertRaisesRegex(ValueError, "Check out that tag"):
+                verify_published_tag(self.repo, self.env, self.ref, self.other_commit)
+            github.assert_not_called()
+
+    def test_a_github_receipt_for_a_different_commit_fails(self):
+        with patch("verify_install.github_tag", return_value=self.github_receipt(commit=self.other_commit)):
+            with self.assertRaisesRegex(ValueError, "does not match the fetched tag"):
+                verify_published_tag(self.repo, self.env, self.ref, self.commit)
+
+    def test_an_unsigned_annotated_tag_fails(self):
+        with patch("verify_install.github_tag", return_value=self.github_receipt(verified=False)):
+            with self.assertRaisesRegex(ValueError, "unsigned"):
+                verify_published_tag(self.repo, self.env, self.ref, self.commit)
+
+    def test_an_exact_github_verified_tag_passes(self):
+        with patch("verify_install.github_tag", return_value=self.github_receipt()) as github:
+            with redirect_stdout(StringIO()) as output:
+                verify_published_tag(self.repo, self.env, self.ref, self.commit)
+            github.assert_called_once_with(self.tag_object)
+            self.assertIn(self.commit, output.getvalue())
 
 
 if __name__ == "__main__":
