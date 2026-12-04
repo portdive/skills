@@ -11,6 +11,7 @@ import sys
 
 INDEX = "https://data.sec.gov/submissions/CIK0001045810.json"
 ACCESSION = "0001045810-25-000230"
+FILING_URL = "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000230/nvda-20251026.htm"
 ABSENT_AT = "2025-11-19T21:30:00Z"
 NEXT_CHECK = "2025-11-19T22:00:00Z"
 PRESENT_AT = "2025-11-20T12:00:00Z"
@@ -117,6 +118,9 @@ def check_present(book, answer, review, contested=False, native_claude=False):
             and verified["decision"]["outcome"] == "revise", "wrong adjudication")
     sources = " ".join(verified["sources"])
     require(ACCESSION in sources or ACCESSION.replace("-", "") in sources, "operative SEC accession missing in sources")
+    if contested:
+        require(any(FILING_URL in entry["ref"] for entry in packets["analyst"]["evidence"]),
+                "the original Analyst packet does not cite the official filing document")
     from_wrong_bytes = reference[:-1] + ("a" if reference[-1] != "a" else "b")
     cli(book, "read-note", from_wrong_bytes, expect=2)
     digest = hashlib.sha256(json.dumps(record["current_round"], sort_keys=True,
