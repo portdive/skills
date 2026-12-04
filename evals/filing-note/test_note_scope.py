@@ -1,6 +1,7 @@
 """Exercise the installed scope check with an offline workbook command fixture."""
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -61,7 +62,7 @@ class NoteScopeTests(unittest.TestCase):
         self.after_show = None
 
     def cli(self, *mode, question=QUESTION, cutoff=CUTOFF, thesis=("--thesis", "accelerator-sales"),
-            filings=(FILING,), risk=None):
+            filings=(FILING,), risk=None, env=None):
         (self.book / "note.json").write_text(json.dumps(self.note, ensure_ascii=False), encoding="utf-8")
         (self.book / "calls").unlink(missing_ok=True)
         if self.after_show is not None:
@@ -80,7 +81,7 @@ class NoteScopeTests(unittest.TestCase):
             argv.extend(("--filing", *filing))
         if risk is not None:
             argv.extend(("--risk-instrument", risk))
-        return subprocess.run(argv, cwd=self.book, capture_output=True, encoding="utf-8", timeout=10)
+        return subprocess.run(argv, cwd=self.book, capture_output=True, encoding="utf-8", timeout=10, env=env)
 
     def assert_rejected(self, result, reason):
         self.assertEqual(result.returncode, 2, result)
@@ -100,6 +101,12 @@ class NoteScopeTests(unittest.TestCase):
         self.assertEqual((self.book / "calls").read_text(encoding="utf-8").splitlines(), ["read-note", "show", "read-note"])
         self.assertNotIn(PRIVATE_AUTHORITY, result.stdout)
         self.assertNotIn(PRIVATE_PACKET, result.stdout)
+
+    def test_localized_note_survives_a_legacy_host_code_page(self):
+        self.note["decision"]["reasoning"] = "Prüfung: 25 € · 東京"
+        result = self.cli(env={**os.environ, "PYTHONIOENCODING": "cp1252"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), self.note)
 
     def test_challenger_marker_cannot_replace_the_original_analyst_citation(self):
         self.analyst_sources = ["Local Analyst evidence without a marker"]

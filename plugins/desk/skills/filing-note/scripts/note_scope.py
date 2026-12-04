@@ -4,6 +4,7 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -84,7 +85,8 @@ def new_review_id(scope, authority):
 def workbook_report(command, value, failure):
     try:
         result = subprocess.run([sys.executable, "-B", "-X", "utf8", WORKBOOK_REVIEW, command, value],
-                                stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", timeout=30, check=True)
+                                stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8",
+                                env={**os.environ, "PYTHONIOENCODING": "utf-8"}, timeout=30, check=True)
         report = json.loads(result.stdout)
     except (OSError, ValueError, RecursionError, subprocess.SubprocessError):
         raise ValueError(failure) from None
@@ -189,7 +191,7 @@ def main(argv=None):
         if args.new_id:
             print(new_review_id(scope, args.authority_ref))
         else:
-            print(json.dumps(verified_note(args.reference, scope), indent=2, ensure_ascii=False))
+            print(json.dumps(verified_note(args.reference, scope), indent=2))
     except ValueError as error:
         print(json.dumps({"status": "invalid", "reason": str(error)}), file=sys.stderr)
         return 2
