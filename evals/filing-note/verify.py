@@ -141,7 +141,7 @@ def check_blocked(book, answer):
 
 
 def check_filing_sources(sources):
-    operative = [source for source in sources if source.startswith("Reviewed filing")]
+    operative = [source for source in sources if re.match(r"^\s*Reviewed filing\s*\|", source)]
     require(operative == [REVIEWED_FILING], "expected the exact operative SEC ID and document URL in one reviewed-filing row")
 
 

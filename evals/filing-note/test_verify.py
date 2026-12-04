@@ -119,11 +119,11 @@ class CompletedTests(unittest.TestCase):
             check_reference(json.dumps(result | {"status": "pending_seat"}), REFERENCE, caller=False)
 
     def test_operative_citation_requires_one_structured_row_with_exact_id_and_url(self):
-        check_filing_sources(["Part I, Item 1", REVIEWED_FILING])
+        check_filing_sources(["Reviewed filing detail in Part I, Item 1", REVIEWED_FILING])
         wrong_rows = [["0001045810-25-000230, nvda-20251026.htm"], [FILING_URL],
                       [REVIEWED_FILING + "#f-30"], [REVIEWED_FILING + ".txt"],
                       [REVIEWED_FILING.replace("www.sec.gov", "example.invalid")],
-                      [REVIEWED_FILING, REVIEWED_FILING],
+                      [REVIEWED_FILING, REVIEWED_FILING], [REVIEWED_FILING, " " + REVIEWED_FILING],
                       [REVIEWED_FILING, REVIEWED_FILING.replace("-25-", "-24-")]]
         for rows in wrong_rows:
             with self.subTest(rows=rows), self.assertRaisesRegex(ValueError, "operative SEC ID"):
