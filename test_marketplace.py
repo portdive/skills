@@ -47,16 +47,17 @@ class MarketplaceTests(unittest.TestCase):
                 self.assertEqual(portable, manifest(path / ".claude-plugin/plugin.json"))
                 self.assertEqual(portable["name"], name)
                 self.assertRegex(portable["version"], "^" + VERSION + "$")
-                self.assertIn("### " + name + " " + portable["version"], self.changelog.split("\n## ")[1])
+                heading = "### " + name + " " + portable["version"]
+                self.assertIn(heading, self.changelog.split("\n## ")[1].splitlines())
 
     def test_public_package_carries_both_license_choices(self):
         self.assertEqual(manifest("plugins/desk/plugin.json")["license"], "MIT OR Apache-2.0")
         for filename in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
-            self.assertTrue((ROOT / filename).is_file())
+            self.assertEqual((ROOT / "plugins/desk" / filename).read_bytes(), (ROOT / filename).read_bytes())
             for doc in (self.en, self.de):
                 self.assertIn("(" + filename + ")", doc)
 
-    def test_guides_offer_the_same_steps_and_pin_the_marketplace_release(self):
+    def test_guides_have_matching_examples_and_pin_the_cli_marketplace_release(self):
         def fenced(doc):
             return re.findall(r"^`{3}[^\n]*\n(.*?)^`{3}$", doc, re.M | re.S)
         self.assertEqual(fenced(self.en), fenced(self.de))
