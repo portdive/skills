@@ -1,0 +1,20 @@
+{
+  "name": "portdive",
+  "plugins": [
+    {
+      "name": "desk",
+      "source": {
+        "source": "local",
+        "path": "./plugins/desk"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ],
+  "interface": {
+    "displayName": "portdive skills"
+  }
+}

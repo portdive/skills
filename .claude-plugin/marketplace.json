@@ -1,0 +1,13 @@
+{
+  "name": "portdive",
+  "owner": {
+    "name": "portdive"
+  },
+  "plugins": [
+    {
+      "name": "desk",
+      "source": "./plugins/desk"
+    }
+  ],
+  "description": "Independent filing reviews for personal investment workbooks."
+}

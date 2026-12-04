@@ -1,0 +1,9 @@
+{
+  "name": "desk",
+  "version": "0.1.0",
+  "description": "Independent filing reviews for personal investment workbooks.",
+  "author": {
+    "name": "portdive"
+  },
+  "license": "MIT OR Apache-2.0"
+}
