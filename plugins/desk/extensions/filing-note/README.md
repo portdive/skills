@@ -15,18 +15,14 @@ Belege bereit und kennzeichnet frühere Antworten als Verlauf.
 | Role / Rolle | Party / Zuständig |
 | --- | --- |
 | Author / Urheber | portdive |
-| Owner / Verantwortlich für das Projekt | portdive/skills project owner |
-| Maintainers / Pflegende des Projekts | portdive/skills project maintainers |
+| Owner / Projektverantwortung | [@holgo99](https://github.com/holgo99) |
+| Maintainer / Projektpflege | [@holgo99](https://github.com/holgo99) |
 
-Both project roles can be reached through the [Skills repository](https://github.com/portdive/skills).
-The manifest records the distinct roles as `author`, `owners`, and `maintainers`.
-Owner and maintainer lists each contain 1–16 unique names and optional plain-text
-contact details.
+The manifest records authorship, ownership and maintenance separately in
+`author`, `owners`, and `maintainers`.
 
-Beide Projektrollen sind über das [Skills-Repository](https://github.com/portdive/skills)
-erreichbar. Das Manifest führt Urheber, Projektverantwortliche und Pflegende
-getrennt als `author`, `owners` und `maintainers`. Die beiden Listen enthalten
-jeweils 1–16 eindeutige Namen und optional Kontaktangaben als Text.
+Das Manifest führt Urheberschaft, Projektverantwortung und Projektpflege
+getrennt als `author`, `owners` und `maintainers`.
 
 ## Install / Installieren
 

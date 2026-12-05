@@ -27,10 +27,10 @@ test("fixture matches the filing reader’s declarations and both translations",
   assert.equal(manifest.version, JSON.parse(files.get("package-lock.json")).packages[""].version);
   assert.equal(manifest.api, 1);
   assert.deepEqual(manifest.owners, [
-    { name: "portdive/skills project owner", contact: "https://github.com/portdive/skills" },
+    { name: "@holgo99", contact: "https://github.com/holgo99" },
   ]);
   assert.deepEqual(manifest.maintainers, [
-    { name: "portdive/skills project maintainers", contact: "https://github.com/portdive/skills" },
+    { name: "@holgo99", contact: "https://github.com/holgo99" },
   ]);
   assert.equal(manifest.author, "portdive");
   assert.equal(manifest.slot, "filing-reviews");
