@@ -25,8 +25,8 @@
       "de": "Fragestellung, Entscheidung des Portfoliomanagers und nächste Belege"
     },
     {
-      "en": "Current and prior rounds with their signed seat records",
-      "de": "Aktuelle und frühere Runden mit signierten Beiträgen der Rollen"
+      "en": "Current and prior rounds with their accepted seat submissions",
+      "de": "Aktuelle und frühere Runden mit angenommenen Beiträgen der Rollen"
     }
   ],
   "license": "MIT OR Apache-2.0",

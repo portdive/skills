@@ -15,7 +15,7 @@ export default {
   author: "portdive",
   features: [
     { en: "Recorded question, PM decision and next evidence", de: "Fragestellung, Entscheidung des Portfoliomanagers und nächste Belege" },
-    { en: "Current and prior rounds with their signed seat records", de: "Aktuelle und frühere Runden mit signierten Beiträgen der Rollen" },
+    { en: "Current and prior rounds with their accepted seat submissions", de: "Aktuelle und frühere Runden mit angenommenen Beiträgen der Rollen" },
   ],
   license: "MIT OR Apache-2.0",
   fields: [],

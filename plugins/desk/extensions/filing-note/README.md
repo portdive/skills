@@ -3,7 +3,7 @@
 Filing Note is an optional presentation for the workbook’s existing filing
 reviews. It puts the recorded answer first and keeps evidence from the current
 and earlier rounds accessible. The workbook supplies the authorized records and
-controls when a question, a signed decision or a historical round appears.
+controls when a question, an accepted decision or a historical round appears.
 
 Die optionale Berichtsnotiz ergänzt die vorhandenen Berichtsprüfungen im
 Workbook-Board. Die festgehaltene Antwort steht zuerst. Belege aus der aktuellen
