@@ -40,11 +40,18 @@ der privaten Notiz im Chat ab Workbook 0.4.0. Board-Erweiterungen werden ab 0.5.
 
 The package declares `engines.workbook` in `package.json`. Check the version
 in the recipient’s `workbook-release.toml` before installing or updating.
+If the workbook imports its runtime separately, use the installed runtime’s
+verified publisher tag and matching commit. If neither source establishes
+the minimum, continue with the private note and skip the Board installation or update.
 The v0.5.1 installer checks the API, slot and capabilities. The owner or
 guiding skill checks the version floor.
 
 Prüfe vor Installation und Update die Version in `workbook-release.toml`
-gegen `engines.workbook`. In v0.5.1 prüft der Installer API, Bereich und
+gegen `engines.workbook`. Bei separat eingebundener Laufzeit kannst du den
+verifizierten Release-Tag des Herausgebers und den zugehörigen Commit der
+installierten Laufzeit verwenden. Lässt sich die Mindestversion auf keinem
+Weg belegen, nutze die private Notiz und überspringe Installation oder Update
+der Board-Erweiterung. In v0.5.1 prüft der Installer API, Bereich und
 Fähigkeiten. Die Mindestversion prüft der Eigentümer oder der begleitende Skill.
 
 From the recipient workbook checkout, use the same source, ref and ID for
@@ -108,17 +115,29 @@ Neuerzeugen oder Deaktivieren der Erweiterung darf weder Rollen beauftragen
 noch ausstehende Befunde veröffentlichen oder Prüfungsdaten verändern.
 
 See `architecture.toml` at the consuming workbook’s root for its selective
-event sourcing contract. Run the host verifier from that workbook using the
-reviewed Skills repository and ref. The verifier uses fictional records.
+event sourcing contract. Run the verifier from that workbook. It uses fictional
+records. Select the command for the source you actually inspected.
 
-Im Hauptverzeichnis des Workbooks beschreibt `architecture.toml`, welche
-Ereignisse und Beiträge es dauerhaft speichert. Führe den Host-Prüflauf
-von diesem Workbook aus mit dem geprüften Skills-Repository und Git-Ref
-durch. Der Prüflauf verwendet fiktive Daten.
+Der Host-Prüflauf verwendet fiktive Daten. Starte ihn im empfangenden Workbook.
+Wähle den Befehl für die Quelle, deren Prüfsumme du kontrolliert hast.
+
+**Git release / Git-Release**
 
 ```sh
 python3 -B scripts/verify_board_extension.py "$SOURCE" --ref "$REF" --id filing-note
 ```
+
+**Package directory / Paketordner**
+
+```sh
+python3 -B scripts/verify_board_extension.py "$SOURCE" --id filing-note
+```
+
+Compare the verifier’s `digest` with the one from inspection. A successful
+check of a different digest does not verify your copy.
+
+Vergleiche den ausgegebenen `digest` mit der Prüfsumme aus der Paketprüfung.
+Beide müssen übereinstimmen, damit das Ergebnis für deine Kopie gilt.
 
 ## Authoring
 
