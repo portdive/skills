@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,8 @@ REPOSITORY = "portdive/skills"
 PLUGIN = "desk@portdive"
 PACKAGE = "plugins/desk"
 LICENSE_FILES = ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE")
+FILING_NOTE_EXTENSION = "extensions/filing-note"
+FILING_NOTE_PACKAGE = f"{PACKAGE}/{FILING_NOTE_EXTENSION}"
 
 
 def run(argv, env, cwd, *, text=True):
@@ -70,23 +73,81 @@ def candidate_mirror(scratch, env, tag, *, with_consumer):
     return repo
 
 
+def strict_json(raw):
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError("duplicate JSON member in package")
+        return obj
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
+
+
 def tagged_package(repo, env, ref):
     archive = run(["git", "archive", "--format=zip", ref, PACKAGE], env, repo, text=False)
     with zipfile.ZipFile(io.BytesIO(archive)) as files:
-        packaged = {name.removeprefix(PACKAGE + "/"): files.read(name)
-                    for name in files.namelist() if not name.endswith("/")}
+        packaged = {}
+        for member in files.infolist():
+            if member.is_dir():
+                continue
+            if stat.S_ISLNK(member.external_attr >> 16):
+                raise ValueError("tagged plugin files must be portable regular files")
+            packaged[member.filename.removeprefix(PACKAGE + "/")] = files.read(member)
     for filename in LICENSE_FILES:
         original = run(["git", "show", f"{ref}:{filename}"], env, repo, text=False)
         if packaged.get(filename) != original:
             raise ValueError(f"tagged plugin must include a copy of the repository's {filename}")
+    verify_filing_note_payload(packaged, strict_json(run(
+        ["git", "show", f"{ref}:.workbook/extensions.json"], env, repo, text=False)),
+    )
     return packaged
+
+
+def verify_filing_note_payload(packaged, index):
+    entries = index.get("extensions") if isinstance(index, dict) else None
+    if not isinstance(entries, list):
+        raise ValueError("the Skills repository requires an extension index")
+    paths = {}
+    for entry in entries:
+        if (not isinstance(entry, dict) or set(entry) != {"id", "path"} or
+                not isinstance(entry["id"], str) or not re.fullmatch(r"[a-z][a-z0-9]*(?:[-.][a-z0-9]+)*", entry["id"]) or
+                not isinstance(entry["path"], str) or entry["id"] in paths):
+            raise ValueError("invalid or duplicate extension index entry")
+        path = entry["path"]
+        if len(path) >= 241 or any(
+                not re.fullmatch(r"[a-zA-Z0-9_.-]+", part) or part.endswith(".") or
+                part.lower() in {".git", "node_modules"} or
+                re.fullmatch(r"con|prn|aux|nul|com[1-9]|lpt[1-9]", part.lower().split(".")[0])
+                for part in path.split("/")):
+            raise ValueError("invalid extension index path")
+        paths[entry["id"]] = path
+    if paths.get("filing-note") != FILING_NOTE_PACKAGE:
+        raise ValueError("the Skills repository must discover the exact filing-note package by ID")
+    prefix = FILING_NOTE_EXTENSION + "/"
+    payload = {name.removeprefix(prefix): raw for name, raw in packaged.items() if name.startswith(prefix)}
+    metadata = strict_json(payload["package.json"])
+    manifest = strict_json(payload["board.json"])
+    if set(metadata["boardFiles"]) != set(payload) or len(metadata["boardFiles"]) != len(payload):
+        raise ValueError("the desk plugin and filing-note portable inventories differ")
+    if manifest["id"] != "filing-note" or metadata["name"] != manifest["id"] or metadata["version"] != manifest["version"]:
+        raise ValueError("filing-note package identity or version differs from the Board manifest")
+    for role in ("owners", "maintainers"):
+        contacts = manifest.get(role)
+        if not isinstance(contacts, list) or not contacts or not all(isinstance(row, dict) and row.get("name") for row in contacts):
+            raise ValueError(f"the installed filing-note extension has no declared {role}")
+    if any(payload.get(name) != packaged.get(name) for name in LICENSE_FILES):
+        raise ValueError("the filing-note package must retain desk licensing and attribution")
 
 
 def validate_install(path, application_home, expected):
     path = Path(path).resolve(strict=True)
     if not path.is_relative_to(application_home.resolve()):
         raise ValueError(f"installed plugin is outside its isolated host directory: {path}")
-    actual = {file.relative_to(path).as_posix(): file.read_bytes() for file in path.rglob("*") if file.is_file()}
+    actual = {}
+    for file in path.rglob("*"):
+        if file.is_symlink() or not (file.is_dir() or file.is_file()):
+            raise ValueError("installed package members must be regular files or directories")
+        if file.is_file():
+            actual[file.relative_to(path).as_posix()] = file.read_bytes()
     if actual != expected:
         changed = sorted(name for name in set(actual) | set(expected) if actual.get(name) != expected.get(name))
         raise ValueError(f"installed payload differs from the tagged package in {', '.join(changed)}")
@@ -155,6 +216,7 @@ def verify(scratch, tag, *, published=False, with_consumer=False):
     source = "published GitHub tag" if published else "local candidate tag"
     commit_id = run(["git", "rev-parse", ref + "^{commit}"], env, repo).strip()
     print(f"Codex and Claude Code installed {PLUGIN} {version} from {source} {tag} at {commit_id}.")
+    print("Both installed caches include the exact portable filing-note Board extension and its license files.")
     return paths
 
 
@@ -194,6 +256,9 @@ def rehearse(scratch, *, published=False, expected_tag=None, book=None, review=N
         if (producer != (install / "skills/filing-note/SKILL.md").resolve() or
                 linked_skill(producer, "handoff contract") != protocol or linked_skill(protocol, "filing-note") != producer):
             raise ValueError("the installed caller, producer and handoff links disagree")
+        companion = linked_skill(producer, "optional Filing Note Board extension")
+        if companion != install / FILING_NOTE_EXTENSION / "README.md":
+            raise ValueError("the installed filing-note skill does not link to its packaged Board extension")
         checker = linked_skill(protocol, "scope checker")
         if checker != producer.parent / "scripts/note_scope.py":
             raise ValueError("the installed handoff links to the wrong scope checker")

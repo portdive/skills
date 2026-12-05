@@ -9,7 +9,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from verify_install import isolated_environment, release_tag, run, verify_published_tag
+from verify_install import (
+    FILING_NOTE_EXTENSION, isolated_environment, release_tag, run, strict_json, validate_install, verify_filing_note_payload, verify_published_tag,
+)
 
 ROOT = Path(__file__).resolve().parent
 VERSION = r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)"
@@ -62,6 +64,51 @@ class MarketplaceTests(unittest.TestCase):
             self.assertEqual((ROOT / "plugins/desk" / filename).read_bytes(), (ROOT / filename).read_bytes())
             for doc in (self.en, self.de):
                 self.assertIn("(" + filename + ")", doc)
+
+    def test_desk_installs_the_portable_filing_reader(self):
+        desk = ROOT / "plugins/desk"
+        package = desk / FILING_NOTE_EXTENSION
+        portable = manifest(package / "package.json")
+        payload = {f"{FILING_NOTE_EXTENSION}/{name}": (package / name).read_bytes() for name in portable["boardFiles"]}
+        for name in ("plugin.json", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+            payload[name] = (desk / name).read_bytes()
+        verify_filing_note_payload(payload, manifest(".workbook/extensions.json"))
+        floor = portable["engines"]["workbook"].removeprefix(">=")
+        self.assertEqual(floor, "0.5.1")
+        skill = (desk / "skills/filing-note/SKILL.md").read_text(encoding="utf-8")
+        for contract in (floor, "engines.workbook", "workbook-release.toml", "filing-review-records"):
+            self.assertIn(contract, skill)
+        for doc in (self.en, self.de):
+            self.assertIn("0.4.0", doc)
+            self.assertIn(floor, doc)
+        index = manifest(".workbook/extensions.json")
+        entry, = [entry for entry in index["extensions"] if entry["id"] == "filing-note"]
+        sibling = {"id": "test-sibling", "path": "plugins/another/extensions/test-sibling"}
+        verify_filing_note_payload(payload, {"extensions": [sibling, entry]})
+        for broken in ([entry, entry], [sibling], [entry, {**sibling, "path": "../bad"}]):
+            with self.assertRaises(ValueError):
+                verify_filing_note_payload(payload, {"extensions": broken})
+        # The plugin can update its skills while shipping the same companion release.
+        plugin = json.loads(payload["plugin.json"])
+        verify_filing_note_payload({**payload, "plugin.json": json.dumps({**plugin, "version": "0.2.1"}).encode()}, index)
+        for doc in (self.en, self.de):
+            self.assertIn(f"(plugins/desk/{FILING_NOTE_EXTENSION}/README.md)", doc)
+
+    def test_duplicate_json_and_linked_cache_members_are_refused(self):
+        with self.assertRaisesRegex(ValueError, "duplicate JSON"):
+            strict_json(b'{"extensions": [], "extensions": []}')
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp)
+            cache = home / "desk"
+            cache.mkdir()
+            ordinary = home / "ordinary"
+            ordinary.write_bytes(b"identical")
+            try:
+                (cache / "file").symlink_to(ordinary)
+            except OSError as error:
+                self.skipTest(f"symlink unavailable on this runner: {error}")
+            with self.assertRaisesRegex(ValueError, "regular files"):
+                validate_install(cache, home, {"file": b"identical"})
 
     def test_guides_have_matching_examples_and_pin_the_cli_marketplace_release(self):
         def fenced(doc):

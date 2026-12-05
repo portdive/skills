@@ -1,0 +1,8 @@
+{
+  "extensions": [
+    {
+      "id": "filing-note",
+      "path": "plugins/desk/extensions/filing-note"
+    }
+  ]
+}

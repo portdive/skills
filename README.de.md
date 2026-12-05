@@ -28,7 +28,7 @@ Du kannst `desk` direkt in der App installieren. Dafür brauchst du die Claude C
 ## Codex Desktop
 
 1. Öffne in der ChatGPT-Desktop-App **Plugins** in der Seitenleiste. Wähle **Add** → **Add a marketplace**, falls deine App diese Option anbietet. Andernfalls verwende den Codex-CLI-Befehl mit Tag weiter unten, starte die App neu und fahre bei Schritt 3 fort.
-2. Gib unter **Source** den Namen `portdive/skills` ein. Möchtest du die Version festlegen, trage unter **Git ref** den Tag `v0.1.0` ein, sobald er unter [Releases](https://github.com/portdive/skills/releases) erscheint. Wähle **Add marketplace**.
+2. Gib unter **Source** den Namen `portdive/skills` ein. Möchtest du die Version festlegen, trage unter **Git ref** den Tag `v0.2.0` ein, sobald er unter [Releases](https://github.com/portdive/skills/releases) erscheint. Wähle **Add marketplace**.
 3. Wähle im Plugin-Verzeichnis **portdive skills** und installiere **desk**. Fehlt der Marktplatz, starte die App neu. Du kannst ihn auch mit dem ersten Codex-CLI-Befehl unten hinzufügen und das Verzeichnis danach erneut öffnen.
 4. Starte einen neuen lokalen Codex-Chat im Ordner deines Workbooks. Tippe `$`, wähle `filing-note` und ergänze Ticker und Bericht. Das Dollarzeichen wählt den Skill aus. Für den Ticker genügt `NVDA`.
 
@@ -37,6 +37,22 @@ $filing-note NVDA 10-Q Q3 FY2027
 ```
 
 [Marktplatz-Anleitung von OpenAI](https://developers.openai.com/plugins/build/plugins#build-your-own-curated-plugin-list)
+
+## Optionale Berichtsnotiz im Board
+
+Workbook 0.4.0 liefert die private Berichtsnotiz im Chat. Ab Workbook 0.5.1 ist auch die optionale Board-Ansicht verfügbar.
+Unterstützt dein eingerichtetes Workbook den Bereich `filing-reviews` der
+Board Extension API 1, kannst du eine zweisprachige Ansicht aktivieren. Sie
+zeigt zuerst die festgehaltene Antwort und danach die freigegebenen Belege.
+Berechtigung und Prüfstand kommen aus dem Workbook. Nur der Eigentümer
+bestätigt die Prüfsumme und führt die Installation oder das Update aus.
+Die bestehende Berichtsprüfung funktioniert auch ohne die Erweiterung.
+
+Beide Marktplatzinstallationen enthalten das lokale Paket. Relativ zum
+installierten Skill `filing-note` liegt es unter `../../extensions/filing-note`.
+Du kannst auch dasselbe Skills-Repository und denselben Release-Ref wie beim
+Marktplatz verwenden. Die [Anleitung zur Board-Erweiterung](plugins/desk/extensions/filing-note/README.md)
+beschreibt beide Wege und die Versionsprüfung per Prüfsumme.
 
 ## Updates und Lizenz
 
@@ -48,19 +64,19 @@ Du kannst die [MIT-Lizenz](LICENSE-MIT) oder die [Apache-Lizenz 2.0](LICENSE-APA
 
 ## Installation per CLI
 
-Diese Befehle legen den Marktplatz auf `v0.1.0` fest. Verwende sie, sobald der Tag veröffentlicht ist.
+Diese Befehle legen den Marktplatz auf `v0.2.0` fest. Verwende sie, sobald der Tag veröffentlicht ist.
 
 **Claude Code** — gib diese Zeilen in einer Claude-Code-Sitzung im Terminal ein.
 
 ```text
-/plugin marketplace add portdive/skills@v0.1.0
+/plugin marketplace add portdive/skills@v0.2.0
 /plugin install desk@portdive
 ```
 
 **Codex CLI** — führe diese Zeilen in deiner Shell aus.
 
 ```sh
-codex plugin marketplace add portdive/skills@v0.1.0
+codex plugin marketplace add portdive/skills@v0.2.0
 codex plugin add desk@portdive
 ```
 
