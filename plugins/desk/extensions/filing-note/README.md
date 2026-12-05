@@ -71,7 +71,7 @@ python3 scripts/board_extensions.py update filing-note --ref "$NEW_REF" --digest
 ## Workbook records and presentation / Workbook-Daten und Ansicht
 
 The workbook’s research writer retains accepted packets and rounds. The
-native Board and the extension are rebuildable, read-only views of the same
+native Board and the extension are rebuildable, read-only projections of the same
 workbook-wide review. Owner decisions are scoped to the portfolio mode and
 the adjudicated round. Retrying, rebuilding, or disabling the extension must
 never dispatch seats, publish pending findings, or change review records.
@@ -84,11 +84,11 @@ für den jeweiligen Portfoliomodus und die entschiedene Runde. Wiederholen,
 Neuerzeugen oder Deaktivieren der Erweiterung darf weder Rollen beauftragen
 noch ausstehende Befunde veröffentlichen oder Prüfungsdaten verändern.
 
-See `scripts/board_state.md` in the consuming workbook for its selective
+See `architecture.toml` at the consuming workbook’s root for its selective
 event sourcing contract. Run the host verifier from that workbook using the
 reviewed Skills repository and ref. The verifier uses fictional records.
 
-Im verwendeten Workbook beschreibt `scripts/board_state.md`, welche
+Im Hauptverzeichnis des Workbooks beschreibt `architecture.toml`, welche
 Ereignisse und Beiträge es dauerhaft speichert. Führe den Host-Prüflauf
 von diesem Workbook aus mit dem geprüften Skills-Repository und Git-Ref
 durch. Der Prüflauf verwendet fiktive Daten.
