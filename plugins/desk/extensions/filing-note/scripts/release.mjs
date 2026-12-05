@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { visit } from "jsonc-parser";
 import { createHash } from "node:crypto";
 import { lstat, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -20,6 +21,41 @@ function safePath(name) {
       ![".", "..", ".git", "node_modules"].includes(lower) &&
       !reserved.test(lower.split(".")[0]);
   });
+}
+
+// The workbook reads strict UTF-8 JSON and rejects duplicate object members.
+const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
+function decodeJson(bytes) {
+  const text = utf8.decode(bytes);
+  const value = JSON.parse(text);
+  const objects = [];
+  visit(text, {
+    onObjectBegin() { objects.push(new Set()); },
+    onObjectProperty(name) {
+      const current = objects.at(-1);
+      if (current.has(name)) throw new Error(`Duplicate JSON member: ${name}`);
+      current.add(name);
+    },
+    onObjectEnd() { objects.pop(); },
+  });
+  return value;
+}
+
+function checkPortablePrefixes(names) {
+  const files = new Set(names);
+  const spellings = new Map();
+  for (const name of names) {
+    let path = "";
+    for (const part of name.split("/")) {
+      path = path ? path + "/" + part : part;
+      const key = path.toLowerCase();
+      if ((spellings.has(key) && spellings.get(key) !== path) || (path !== name && files.has(path))) {
+        throw new Error(`Conflicting portable package paths at ${path}`);
+      }
+      spellings.set(key, path);
+    }
+  }
 }
 
 async function regularFile(root, name) {
@@ -50,7 +86,7 @@ export function checkChangelog(text, version) {
 
 export async function readRelease(root) {
   const packageBytes = await regularFile(root, "package.json");
-  const metadata = JSON.parse(packageBytes);
+  const metadata = decodeJson(packageBytes);
   const names = metadata.boardFiles;
   if (
     !Array.isArray(names) || names.length > 128 || !names.every(safePath) ||
@@ -59,6 +95,7 @@ export async function readRelease(root) {
   ) {
     throw new Error("Invalid boardFiles inventory");
   }
+  checkPortablePrefixes(names);
   const files = new Map();
   let total = 0;
   for (const name of [...names].sort()) {
@@ -69,11 +106,11 @@ export async function readRelease(root) {
     }
     files.set(name, contents);
   }
-  const manifest = JSON.parse(files.get("board.json"));
+  const manifest = decodeJson(files.get("board.json"));
   if (manifest.version !== metadata.version) {
     throw new Error("Package and Board release versions differ");
   }
-  checkChangelog(files.get("CHANGELOG.md").toString("utf8"), manifest.version);
+  checkChangelog(utf8.decode(files.get("CHANGELOG.md")), manifest.version);
   return { manifest, files };
 }
 
@@ -82,13 +119,20 @@ function git(cwd, ...args) {
   return result.status === 0 ? result.stdout : undefined;
 }
 
-function sourceCommit(root, files) {
+export function sourceCommit(root, files) {
   const commit = git(root, "rev-parse", "--verify", "HEAD")?.toString().trim();
   const prefix = git(root, "rev-parse", "--show-prefix")?.toString().trimEnd();
   if (!commit || prefix === undefined) {
     return null;
   }
-  return [...files].every(([name, bytes]) => git(root, "show", `${commit}:${prefix}${name}`)?.equals(bytes)) ? commit : null;
+  const entries = git(root, "ls-tree", "-r", "-z", commit, "--", ".");
+  if (!entries) return null;
+  const regular = new Set(entries.toString().split("\0").flatMap(entry => {
+    const row = /^100(?:644|755) blob [a-f0-9]+\t(.+)$/u.exec(entry);
+    return row ? [row[1]] : [];
+  }));
+  return [...files].every(([name, bytes]) =>
+    regular.has(name) && git(root, "show", `${commit}:${prefix}${name}`)?.equals(bytes)) ? commit : null;
 }
 
 function runCheck(root, args) {
@@ -99,8 +143,9 @@ function runCheck(root, args) {
 }
 
 async function main(args) {
-  if (args.length > 1 || (args.length === 1 && args[0] !== "--check")) {
-    throw new Error("Usage: node scripts/release.mjs [--check]");
+  const expectedCommit = args[0] === "--expect-commit" && args.length === 2 ? args[1] : undefined;
+  if (!(args.length === 0 || (args.length === 1 && args[0] === "--check") || /^[a-f0-9]{40}$/.test(expectedCommit ?? ""))) {
+    throw new Error("Usage: node scripts/release.mjs [--check | --expect-commit SHA]");
   }
   const { manifest, files } = await readRelease(defaultRoot);
   if (args[0] === "--check") {
@@ -110,13 +155,19 @@ async function main(args) {
   runCheck(defaultRoot, ["scripts/build.mjs", "--check"]);
   runCheck(defaultRoot, ["--test", "tests/package.test.mjs"]);
   const framed = [...files].map(([name, bytes]) => `${name}\0${sha256(bytes)}\n`).join("");
+  const checked = await readRelease(defaultRoot);
+  if (checked.files.size !== files.size || [...files].some(([name, bytes]) => !checked.files.get(name)?.equals(bytes))) {
+    throw new Error("Portable files changed during verification");
+  }
+  const commit = sourceCommit(defaultRoot, files);
+  if (expectedCommit && commit !== expectedCommit) throw new Error("Portable files differ from the expected Git commit");
   const record = {
     schema: 1,
     id: manifest.id,
     version: manifest.version,
     api: manifest.api,
     digest: sha256(framed),
-    source_commit: sourceCommit(defaultRoot, files),
+    source_commit: commit,
     board_sha256: sha256(files.get("board.json")),
     checks: [
       "strict-types", "generated-artifact", "package-inventory", "changelog", "fictional-fixture", "portable-rebuild",

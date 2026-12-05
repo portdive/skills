@@ -30,13 +30,22 @@ Use an initialized workbook that supports the `filing-reviews` slot in Board
 extension API 1. The extension supports both Real and Simulated when the
 workbook permits access to filing-review records. Only the owner accepts the
 package digest and chooses whether to install it. The filing-note skill also
-works with the workbook’s built-in view on compatible workbooks from 0.4.0.
+delivers the private note in chat on workbook 0.4.0. Board extension support starts in 0.5.1.
 
 Verwende ein eingerichtetes Workbook mit dem Bereich `filing-reviews` in Board
 Extension API 1. Die Erweiterung unterstützt Real und Simuliert, wenn das
 Workbook Zugriff auf die Berichtsprüfungen gewährt. Nur der Eigentümer bestätigt
 die Prüfsumme und führt die Installation aus. Der Skill funktioniert auch mit
-der eingebauten Anzeige in kompatiblen Workbooks ab 0.4.0.
+der privaten Notiz im Chat ab Workbook 0.4.0. Board-Erweiterungen werden ab 0.5.1 unterstützt.
+
+The package declares `engines.workbook` in `package.json`. Check the version
+in the recipient’s `workbook-release.toml` before installing or updating.
+The v0.5.1 installer checks the API, slot and capabilities. The owner or
+guiding skill checks the version floor.
+
+Prüfe vor Installation und Update die Version in `workbook-release.toml`
+gegen `engines.workbook`. In v0.5.1 prüft der Installer API, Bereich und
+Fähigkeiten. Die Mindestversion prüft der Eigentümer oder der begleitende Skill.
 
 From the recipient workbook checkout, use the same source, ref and ID for
 inspection and installation. Run these commands after the release ref exists,

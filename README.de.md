@@ -40,7 +40,7 @@ $filing-note NVDA 10-Q Q3 FY2027
 
 ## Optionale Berichtsnotiz im Board
 
-Ab Workbook 0.4.0 funktioniert der Skill mit der eingebauten Ansicht.
+Workbook 0.4.0 liefert die private Berichtsnotiz im Chat. Ab Workbook 0.5.1 ist auch die optionale Board-Ansicht verfügbar.
 Unterstützt dein eingerichtetes Workbook den Bereich `filing-reviews` der
 Board Extension API 1, kannst du eine zweisprachige Ansicht aktivieren. Sie
 zeigt zuerst die festgehaltene Antwort und danach die freigegebenen Belege.

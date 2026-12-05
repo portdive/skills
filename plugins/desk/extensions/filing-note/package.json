@@ -11,9 +11,11 @@
     "evidence": "node scripts/release.mjs"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22",
+    "workbook": ">=0.5.1"
   },
   "devDependencies": {
+    "jsonc-parser": "3.3.1",
     "typescript": "5.9.3"
   },
   "boardFiles": [

@@ -40,7 +40,7 @@ $filing-note NVDA 10-Q Q3 FY2027
 
 ## Optional Filing Note Board reader
 
-The skill works with the native view from workbook 0.4.0. If your initialized
+Workbook 0.4.0 delivers the private filing note in chat. Workbook 0.5.1 adds the optional Board reader. If your initialized
 workbook supports the `filing-reviews` slot in Board extension API 1, you can
 opt in to a bilingual reader with the recorded answer first and its released
 evidence close by. The Board follows the workbook’s authority and review

@@ -6,3 +6,4 @@
 - Place the recorded answer before its evidence and keep the current and prior rounds reachable in English and German.
 - Include the TypeScript source, reproducible JSON build, author checks and fictional presentation fixture.
 - Declare the project owner and maintainer roles separately from authorship.
+- Declare workbook 0.5.1 as the minimum for the Board reader. Verify portable path spelling, strict workbook JSON and source provenance.

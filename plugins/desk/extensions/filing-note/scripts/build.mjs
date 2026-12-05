@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { lstat, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -61,7 +61,14 @@ async function main(args) {
     if (checking) {
       throw new Error("Run npm run build and commit the regenerated board.json");
     }
-    await writeFile(artifact, contents);
+    const staging = await mkdtemp(join(root, ".board-build-"));
+    try {
+      const completed = join(staging, "board.json");
+      await writeFile(completed, contents);
+      await rename(completed, artifact);
+    } finally {
+      await rm(staging, { recursive: true, force: true });
+    }
   }
   console.log(`${checking ? "Checked" : "Built"} ${manifest.id} ${manifest.version}.`);
 }

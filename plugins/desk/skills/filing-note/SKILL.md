@@ -19,14 +19,16 @@ The skill and machine handoff work on the workbook 0.4.0 baseline. Offer the
 [optional Filing Note Board extension](../../extensions/filing-note/README.md)
 when the owner asks for it. Locate its package relative to this installed skill
 or use the reviewed Skills repository, ref and ID `filing-note`. When the
-selected workbook has `scripts/board_extensions.py` and accepts Board API 1’s
+workbook version in `workbook-release.toml` meets the package’s
+`engines.workbook` minimum (currently 0.5.1), has `scripts/board_extensions.py`,
+and accepts Board API 1’s
 `filing-reviews` slot, the owner can inspect the package, review its version,
 capability and digest, then run the installation or update themselves. Use
 the same source, ref and ID the owner reviewed. Only the owner confirms the
 digest and executes Board installation, enablement or updates.
 
 Continue the base skill if the extension is absent, unavailable, disabled,
-unsupported, or the owner declines. Use the workbook’s native filing view or
+unsupported, its minimum cannot be verified, or the owner declines. Use the workbook’s native filing view or
 the verified note. The Board companion presents existing records and cannot
 change the review, authority, seat independence, machine status or reference.
 For a calling skill, keep the exact [handoff contract](references/handoff.md)
