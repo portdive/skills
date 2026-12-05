@@ -18,12 +18,13 @@ When another skill is calling, your entire final response is the single JSON obj
 The skill and machine handoff work on the workbook 0.4.0 baseline. Offer the
 [optional Filing Note Board extension](../../extensions/filing-note/README.md)
 when the owner asks for it. Locate its package relative to this installed skill
-or use the reviewed Skills repository, ref and ID `filing-note`. When the
-workbook version in `workbook-release.toml` meets the package’s
-`engines.workbook` minimum (currently 0.5.1), has `scripts/board_extensions.py`,
-and accepts Board API 1’s
-`filing-reviews` slot, the owner can inspect the package, review its version,
-capability and digest, then run the installation or update themselves. Use
+or use the reviewed Skills repository, ref and ID `filing-note`. Before offering installation or update, check the candidate’s
+`engines.workbook` floor (currently 0.5.1) against `workbook-release.toml`.
+A workbook that imports the runtime separately may instead provide a verified
+publisher tag and commit for its installed runtime. Check that the selected
+workbook has `scripts/board_extensions.py` and accepts Board API 1’s
+`filing-reviews` slot and `filing-review-records` capability. The owner
+inspects the candidate’s version, requirements and digest. Use
 the same source, ref and ID the owner reviewed. Only the owner confirms the
 digest and executes Board installation, enablement or updates.
 

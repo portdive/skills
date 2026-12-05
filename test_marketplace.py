@@ -73,6 +73,14 @@ class MarketplaceTests(unittest.TestCase):
         for name in ("plugin.json", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
             payload[name] = (desk / name).read_bytes()
         verify_filing_note_payload(payload, manifest(".workbook/extensions.json"))
+        floor = portable["engines"]["workbook"].removeprefix(">=")
+        self.assertEqual(floor, "0.5.1")
+        skill = (desk / "skills/filing-note/SKILL.md").read_text(encoding="utf-8")
+        for contract in (floor, "engines.workbook", "workbook-release.toml", "filing-review-records"):
+            self.assertIn(contract, skill)
+        for doc in (self.en, self.de):
+            self.assertIn("0.4.0", doc)
+            self.assertIn(floor, doc)
         index = manifest(".workbook/extensions.json")
         entry, = [entry for entry in index["extensions"] if entry["id"] == "filing-note"]
         sibling = {"id": "test-sibling", "path": "plugins/another/extensions/test-sibling"}

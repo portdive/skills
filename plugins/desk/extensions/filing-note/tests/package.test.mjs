@@ -33,9 +33,11 @@ test("fixture matches the filing reader’s declarations and both translations",
   assert.equal(lock.version, manifest.version);
   assert.equal(metadata.license, "MIT OR Apache-2.0");
   assert.equal(manifest.license, metadata.license);
+  const visibleSeats = manifest.presentation.seats ?? Object.keys(manifest.presentation.packets);
   for (const [seat, field] of Object.entries({
     analyst: "claim", challenger: "objections", "analyst-reply": "responses", risk: "assessment", pm: "ruling",
   })) {
+    assert.ok(visibleSeats.includes(seat), seat);
     assert.ok(manifest.presentation.packets[seat]?.some(row => row.key === field), seat);
   }
   assert.equal(manifest.id, JSON.parse(files.get("package.json")).name);
