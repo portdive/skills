@@ -19,6 +19,8 @@ REPOSITORY = "portdive/skills"
 PLUGIN = "desk@portdive"
 PACKAGE = "plugins/desk"
 LICENSE_FILES = ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE")
+FILING_NOTE_EXTENSION = "extensions/filing-note"
+FILING_NOTE_PACKAGE = f"{PACKAGE}/{FILING_NOTE_EXTENSION}"
 
 
 def run(argv, env, cwd, *, text=True):
@@ -79,7 +81,26 @@ def tagged_package(repo, env, ref):
         original = run(["git", "show", f"{ref}:{filename}"], env, repo, text=False)
         if packaged.get(filename) != original:
             raise ValueError(f"tagged plugin must include a copy of the repository's {filename}")
+    verify_filing_note_payload(packaged, json.loads(run(
+        ["git", "show", f"{ref}:.workbook/extensions.json"], env, repo, text=False)),
+    )
     return packaged
+
+
+def verify_filing_note_payload(packaged, index):
+    if index != {"extensions": [{"id": "filing-note", "path": FILING_NOTE_PACKAGE}]}:
+        raise ValueError("the Skills repository must discover the exact filing-note package by ID")
+    prefix = FILING_NOTE_EXTENSION + "/"
+    payload = {name.removeprefix(prefix): raw for name, raw in packaged.items() if name.startswith(prefix)}
+    metadata = json.loads(payload["package.json"])
+    manifest = json.loads(payload["board.json"])
+    version = json.loads(packaged["plugin.json"])["version"]
+    if set(metadata["boardFiles"]) != set(payload) or len(metadata["boardFiles"]) != len(payload):
+        raise ValueError("the desk plugin and filing-note portable inventories differ")
+    if manifest["id"] != "filing-note" or manifest["version"] != version or metadata["version"] != version:
+        raise ValueError("the installed filing-note extension and desk plugin versions differ")
+    if any(payload.get(name) != packaged.get(name) for name in LICENSE_FILES):
+        raise ValueError("the filing-note package must retain desk licensing and attribution")
 
 
 def validate_install(path, application_home, expected):
@@ -155,6 +176,7 @@ def verify(scratch, tag, *, published=False, with_consumer=False):
     source = "published GitHub tag" if published else "local candidate tag"
     commit_id = run(["git", "rev-parse", ref + "^{commit}"], env, repo).strip()
     print(f"Codex and Claude Code installed {PLUGIN} {version} from {source} {tag} at {commit_id}.")
+    print("Both installed caches include the exact portable filing-note Board extension and its license files.")
     return paths
 
 
@@ -194,6 +216,9 @@ def rehearse(scratch, *, published=False, expected_tag=None, book=None, review=N
         if (producer != (install / "skills/filing-note/SKILL.md").resolve() or
                 linked_skill(producer, "handoff contract") != protocol or linked_skill(protocol, "filing-note") != producer):
             raise ValueError("the installed caller, producer and handoff links disagree")
+        companion = linked_skill(producer, "optional Filing Note Board extension")
+        if companion != install / FILING_NOTE_EXTENSION / "README.md":
+            raise ValueError("the installed filing-note skill does not link to its packaged Board extension")
         checker = linked_skill(protocol, "scope checker")
         if checker != producer.parent / "scripts/note_scope.py":
             raise ValueError("the installed handoff links to the wrong scope checker")

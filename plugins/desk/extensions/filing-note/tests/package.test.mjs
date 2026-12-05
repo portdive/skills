@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { checkChangelog, readRelease } from "../scripts/release.mjs";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const fixture = JSON.parse(await readFile(join(root, "fixtures", "filing-review.json"), "utf8"));
+const { manifest, files } = await readRelease(root);
+
+test("portable files contain the full authoring, review and install kit", () => {
+  for (const required of [
+    ".gitattributes", ".github/workflows/package.yml", "CHANGELOG.md", "LICENSE-APACHE", "LICENSE-MIT", "NOTICE", "README.md",
+    "board.json", "extension.ts", "fixtures/filing-review.json", "package-lock.json", "package.json",
+    "scripts/build.mjs", "scripts/contract.ts", "scripts/release.mjs", "tests/package.test.mjs", "tsconfig.json",
+  ]) {
+    assert.ok(files.has(required), `Missing ${required}`);
+  }
+});
+
+test("fixture matches the filing reader’s declarations and both translations", () => {
+  assert.equal(manifest.id, fixture.extension);
+  assert.equal(manifest.id, JSON.parse(files.get("package.json")).name);
+  assert.equal(manifest.version, JSON.parse(files.get("package-lock.json")).packages[""].version);
+  assert.equal(manifest.api, 1);
+  assert.equal(manifest.slot, "filing-reviews");
+  assert.deepEqual(manifest.modes, fixture.modes);
+  assert.deepEqual(manifest.requires, ["filing-review-records"]);
+  assert.deepEqual(manifest.fields, []);
+  assert.deepEqual(manifest.actions, []);
+  assert.deepEqual(manifest.presentation.sections.map(section => section.key), fixture.expect.sections);
+  for (const localized of [manifest.title, manifest.description, ...manifest.features,
+    ...manifest.presentation.sections.map(section => section.label), ...Object.values(manifest.presentation.labels),
+    ...Object.values(manifest.presentation.packets).flatMap(rows => rows.map(row => row.label))]) {
+    assert.ok(fixture.locales.every(locale => localized[locale]?.trim()));
+  }
+  for (const state of ["open", "adjudicated", "reopened", "missingExtension"]) {
+    assert.ok(fixture.expect[state].trim());
+  }
+  assert.equal(fixture.expect.writesRecords, false);
+});
+
+test("changelog requires the current version and actual notes", () => {
+  assert.throws(() => checkChangelog("## 0.1.0\n\nEarlier notes.", manifest.version), /matching the package/u);
+  assert.throws(() => checkChangelog(`## ${manifest.version}\n\n<!-- Empty -->\n`, manifest.version), /requires release notes/u);
+});
+
+function build(cwd, status, pattern, ...args) {
+  const result = spawnSync(process.execPath, ["scripts/build.mjs", ...args], { cwd, encoding: "utf8" });
+  assert.equal(result.status, status, result.stdout + result.stderr);
+  assert.match(result.stdout + result.stderr, pattern);
+}
+
+test("portable rebuilds match bytes and reject invalid filing presentation", async t => {
+  const copy = await mkdtemp(join(tmpdir(), "filing-note-package-"));
+  t.after(() => rm(copy, { recursive: true, force: true }));
+  for (const name of files.keys()) {
+    const destination = join(copy, name);
+    await mkdir(dirname(destination), { recursive: true });
+    await copyFile(join(root, name), destination);
+  }
+  await symlink(join(root, "node_modules"), join(copy, "node_modules"), "junction");
+  const artifact = join(copy, "board.json");
+  await rm(artifact);
+  build(copy, 0, /Built filing-note/u);
+  assert.deepEqual(await readFile(artifact), files.get("board.json"));
+  await writeFile(artifact, Buffer.concat([files.get("board.json"), Buffer.from("\n")]));
+  build(copy, 1, /regenerated board.json/u, "--check");
+
+  const source = definition => writeFile(
+    join(copy, "extension.ts"),
+    `import type { BoardExtension } from "./scripts/contract";\nexport default ${JSON.stringify(definition)} as const satisfies BoardExtension;\n`,
+  );
+  const revised = structuredClone(manifest);
+  revised.title = { en: "A fictional filing decision" };
+  revised.presentation.seats = ["analyst-reply", "pm"];
+  await source(revised);
+  build(copy, 0, /Built filing-note/u);
+  const revisedArtifact = JSON.parse(await readFile(artifact, "utf8"));
+  assert.deepEqual(revisedArtifact, revised);
+
+  revised.presentation.sections.reverse();
+  await source(revised);
+  build(copy, 1, /must begin with the filing answer/u);
+  revised.presentation.sections.reverse();
+  revised.presentation.packets.risk.push({ key: "reason", label: { en: "Wrong seat" } });
+  await source(revised);
+  build(copy, 1, /TypeScript compilation failed/u);
+  revised.presentation.packets.risk.pop();
+  revised.presentation.labels["unknown-key"] = { en: "Unknown" };
+  await source(revised);
+  build(copy, 1, /TypeScript compilation failed/u);
+  assert.deepEqual(JSON.parse(await readFile(artifact, "utf8")), revisedArtifact);
+});

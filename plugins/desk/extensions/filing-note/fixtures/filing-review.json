@@ -1,0 +1,20 @@
+{
+  "extension": "filing-note",
+  "locales": ["en", "de"],
+  "modes": ["simulated", "real"],
+  "record": {
+    "issuer": "Fictional Alder Circuits",
+    "question": "Did the filing change the fictional capacity assumption?",
+    "signedAnswer": "The original capacity assumption still holds.",
+    "evidence": "The fictional issuer disclosed the existing line’s unchanged capacity.",
+    "previousAnswer": "Capacity verification was deferred."
+  },
+  "expect": {
+    "sections": ["answer", "evidence"],
+    "open": "Show the recorded question and next required seat.",
+    "adjudicated": "Show the signed answer before its evidence and keep the prior round reachable.",
+    "reopened": "Show the reopened question and identify the previous answer as history.",
+    "missingExtension": "Use the native filing reader.",
+    "writesRecords": false
+  }
+}

@@ -24,6 +24,28 @@ jobs:
       - run: python -B -m unittest -v test_marketplace
       - run: python -B -m unittest discover -v -s evals/filing-note
 
+  board-extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: plugins/desk/extensions/filing-note
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: plugins/desk/extensions/filing-note/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run --silent evidence > package-verification.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: filing-note-verification
+          path: plugins/desk/extensions/filing-note/package-verification.json
+
   install:
     runs-on: ubuntu-latest
     timeout-minutes: 10

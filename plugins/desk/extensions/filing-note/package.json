@@ -1,0 +1,38 @@
+{
+  "name": "filing-note",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Optional Board presentation for the portdive filing-note skill.",
+  "license": "MIT OR Apache-2.0",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check && node scripts/release.mjs --check",
+    "test": "npm run check && node --test tests/*.test.mjs",
+    "evidence": "node scripts/release.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "boardFiles": [
+    ".gitattributes",
+    ".github/workflows/package.yml",
+    "CHANGELOG.md",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+    "NOTICE",
+    "README.md",
+    "board.json",
+    "extension.ts",
+    "fixtures/filing-review.json",
+    "package-lock.json",
+    "package.json",
+    "scripts/build.mjs",
+    "scripts/contract.ts",
+    "scripts/release.mjs",
+    "tests/package.test.mjs",
+    "tsconfig.json"
+  ]
+}

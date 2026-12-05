@@ -9,7 +9,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from verify_install import isolated_environment, release_tag, run, verify_published_tag
+from verify_install import (
+    FILING_NOTE_EXTENSION, isolated_environment, release_tag, run, verify_filing_note_payload, verify_published_tag,
+)
 
 ROOT = Path(__file__).resolve().parent
 VERSION = r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)"
@@ -62,6 +64,17 @@ class MarketplaceTests(unittest.TestCase):
             self.assertEqual((ROOT / "plugins/desk" / filename).read_bytes(), (ROOT / filename).read_bytes())
             for doc in (self.en, self.de):
                 self.assertIn("(" + filename + ")", doc)
+
+    def test_desk_installs_the_portable_filing_reader(self):
+        desk = ROOT / "plugins/desk"
+        package = desk / FILING_NOTE_EXTENSION
+        portable = manifest(package / "package.json")
+        payload = {f"{FILING_NOTE_EXTENSION}/{name}": (package / name).read_bytes() for name in portable["boardFiles"]}
+        for name in ("plugin.json", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+            payload[name] = (desk / name).read_bytes()
+        verify_filing_note_payload(payload, manifest(".workbook/extensions.json"))
+        for doc in (self.en, self.de):
+            self.assertIn(f"(plugins/desk/{FILING_NOTE_EXTENSION}/README.md)", doc)
 
     def test_guides_have_matching_examples_and_pin_the_cli_marketplace_release(self):
         def fenced(doc):

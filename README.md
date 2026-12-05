@@ -28,7 +28,7 @@ You can install `desk` from the app without installing the Claude Code CLI.
 ## Codex Desktop
 
 1. In the ChatGPT desktop app, open **Plugins** in the sidebar. Choose **Add** → **Add a marketplace** if your app offers it. Otherwise use the tagged Codex CLI command below, reopen the app and continue at step 3.
-2. Enter `portdive/skills` under **Source**. To pin the release, enter `v0.1.0` under **Git ref** once the tag appears in [Releases](https://github.com/portdive/skills/releases). Choose **Add marketplace**.
+2. Enter `portdive/skills` under **Source**. To pin the release, enter `v0.2.0` under **Git ref** once the tag appears in [Releases](https://github.com/portdive/skills/releases). Choose **Add marketplace**.
 3. In the Plugins Directory, select **portdive skills**, choose **desk** and install it. If the marketplace is missing, restart the app. You can also register it with the first Codex CLI command below, then reopen the directory.
 4. Start a new local Codex chat in your workbook folder. Type `$` to select `filing-note`, then add the ticker and filing. The dollar sign selects the skill. Enter the ticker as `NVDA`.
 
@@ -37,6 +37,21 @@ $filing-note NVDA 10-Q Q3 FY2027
 ```
 
 [OpenAI’s marketplace guide](https://developers.openai.com/plugins/build/plugins#build-your-own-curated-plugin-list)
+
+## Optional Filing Note Board reader
+
+The skill works with the native view from workbook 0.4.0. If your initialized
+workbook supports the `filing-reviews` slot in Board extension API 1, you can
+opt in to a bilingual reader with the recorded answer first and its released
+evidence close by. The Board follows the workbook’s authority and review
+state. Only the owner accepts the digest and runs the Board install or update.
+Your existing review works if the extension is absent or unavailable.
+
+Both marketplace installs carry the local package. From the installed
+`filing-note` skill directory it is at `../../extensions/filing-note`. You
+can also install from the same Skills repository and release ref used for
+the marketplace. The [Board extension guide](plugins/desk/extensions/filing-note/README.md)
+shows both paths and digest-pinned updates.
 
 ## Updates and license
 
@@ -48,19 +63,19 @@ Choose either the [MIT License](LICENSE-MIT) or [Apache License 2.0](LICENSE-APA
 
 ## CLI installation
 
-These commands pin the marketplace to `v0.1.0`. Use them once that tag is published.
+These commands pin the marketplace to `v0.2.0`. Use them once that tag is published.
 
 **Claude Code** — enter these in a Claude Code terminal session.
 
 ```text
-/plugin marketplace add portdive/skills@v0.1.0
+/plugin marketplace add portdive/skills@v0.2.0
 /plugin install desk@portdive
 ```
 
 **Codex CLI** — run these in your shell.
 
 ```sh
-codex plugin marketplace add portdive/skills@v0.1.0
+codex plugin marketplace add portdive/skills@v0.2.0
 codex plugin add desk@portdive
 ```
 

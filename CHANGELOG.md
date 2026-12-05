@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.2.0
+
+### desk 0.2.0
+
+- Ship the optional Filing Note Board extension with English and German presentation, a changelog, and reproducible TypeScript author checks.
+- Support opt-in installation and digest-pinned updates from the same Skills repository in Board hosts that support filing reviews.
+- Keep the existing filing-note skill and its machine handoff on the workbook 0.4.0 baseline.
+
+### Deutsch
+
+- Die optionale Berichtsnotiz zeigt die festgehaltene Antwort zuerst und hält die Belege aktueller und früherer Runden bereit.
+- Die Installation und Updates erfolgen über dasselbe Skills-Repository mit geprüfter Paketprüfsumme. Der bestehende Skill und seine Übergabe funktionieren weiterhin ab Workbook 0.4.0.
+
 ## v0.1.0
 
 ### desk 0.1.0

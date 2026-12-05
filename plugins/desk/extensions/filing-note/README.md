@@ -1,0 +1,96 @@
+# Filing Note Board extension
+
+Filing Note is an optional presentation for the workbook’s existing filing
+reviews. It puts the recorded answer first and keeps evidence from the current
+and earlier rounds accessible. The workbook supplies the authorized records and
+controls when a question, a signed decision or a historical round appears.
+
+Die optionale Berichtsnotiz ergänzt die vorhandenen Berichtsprüfungen im
+Workbook-Board. Die festgehaltene Antwort steht zuerst. Belege aus der aktuellen
+und früheren Runden bleiben erreichbar. Das Workbook stellt die zugelassenen
+Belege bereit und kennzeichnet frühere Antworten als Verlauf.
+
+## Install / Installieren
+
+Use an initialized workbook that supports the `filing-reviews` slot in Board
+extension API 1. The extension supports both Real and Simulated when the
+workbook permits access to filing-review records. Only the owner accepts the
+package digest and chooses whether to install it. The filing-note skill also
+works with the workbook’s built-in view on compatible workbooks from 0.4.0.
+
+Verwende ein eingerichtetes Workbook mit dem Bereich `filing-reviews` in Board
+Extension API 1. Die Erweiterung unterstützt Real und Simuliert, wenn das
+Workbook Zugriff auf die Berichtsprüfungen gewährt. Nur der Eigentümer bestätigt
+die Prüfsumme und führt die Installation aus. Der Skill funktioniert auch mit
+der eingebauten Anzeige in kompatiblen Workbooks ab 0.4.0.
+
+From the recipient workbook checkout, use the same source, ref and ID for
+inspection and installation. Run these commands after the release ref exists,
+or set `SOURCE` and `REF` to a reviewed local Git checkout and ref. Set
+`DIGEST` to the exact package SHA-256 from the inspection.
+
+```sh
+SOURCE=https://github.com/portdive/skills.git
+REF=v0.2.0
+python3 scripts/board_extensions.py inspect "$SOURCE" --ref "$REF" --id filing-note
+python3 scripts/board_extensions.py install "$SOURCE" --ref "$REF" --id filing-note --digest "$DIGEST"
+```
+
+For a local package, use the directory containing this README as `SOURCE` and
+omit `--ref` from both commands. From the installed skill’s directory, the
+sibling package is `../../extensions/filing-note`. You may copy the complete
+package to a location you control. The plugin and the Board package have
+separate installation states.
+
+Für eine lokale Installation setze `SOURCE` auf das Verzeichnis mit dieser
+README und lasse `--ref` in beiden Befehlen weg. Relativ zum installierten Skill
+liegt das Paket unter `../../extensions/filing-note`. Du kannst das vollständige
+Paket in ein eigenes Verzeichnis kopieren. Die Installation des Plugins und
+die Freigabe der Board-Erweiterung erfolgen getrennt.
+
+## Update / Aktualisieren
+
+Start with the same stored source and extension ID. Choose the next Git
+release ref, review its changelog and digest, and use that same ref in the
+update. A folder-based installation reads the stored folder and uses both
+commands without a ref. Disabling or removing the reader restores the native
+presentation of stored reviews.
+
+Nutze dieselbe gespeicherte Quelle und Erweiterungs-ID. Wähle den nächsten
+Git-Release-Ref, prüfe Änderungsprotokoll und Prüfsumme und übergib denselben
+Ref beim Update. Bei Installation aus einem Ordner liest das Workbook den
+gespeicherten Ordner. In beiden Befehlen entfällt dann der Ref. Nach dem
+Deaktivieren oder Entfernen zeigt das Workbook die gespeicherten
+Berichtsprüfungen in seiner eingebauten Ansicht.
+
+```sh
+python3 scripts/board_extensions.py check-update filing-note --ref "$NEW_REF"
+python3 scripts/board_extensions.py update filing-note --ref "$NEW_REF" --digest "$NEW_DIGEST"
+```
+
+## Authoring
+
+```sh
+npm ci --ignore-scripts
+npm run build
+npm test
+npm run --silent evidence
+```
+
+The locked TypeScript compiler checks the source. The build evaluates trusted
+authoring code and serializes the declared object to `board.json`. The Board
+reads the JSON. Section order and wording belong to the extension within the
+host’s approved vocabulary. Each released seat’s evidence has its own
+ordered packet components and labels. English is the required fallback. Keep the answer
+first, and use only the authorized sections, labels and seat names exposed by
+the filing reader. Changes to source, generated output, fixtures and the
+changelog belong in the same release. The evidence command emits the package
+digest and checks, with a Git commit when the portable bytes match it. The
+included workflow runs these checks when the package is its own GitHub repository.
+
+The [fixture](fixtures/filing-review.json) describes fictional review states.
+The package test checks declarations and the build. Host integration tests
+exercise how a workbook renders its records.
+
+Licensed under [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE). Attribution
+is recorded in [NOTICE](NOTICE).
