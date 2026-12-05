@@ -26,6 +26,13 @@ test("fixture matches the filing reader’s declarations and both translations",
   assert.equal(manifest.id, JSON.parse(files.get("package.json")).name);
   assert.equal(manifest.version, JSON.parse(files.get("package-lock.json")).packages[""].version);
   assert.equal(manifest.api, 1);
+  assert.deepEqual(manifest.owners, [
+    { name: "portdive/skills project owner", contact: "https://github.com/portdive/skills" },
+  ]);
+  assert.deepEqual(manifest.maintainers, [
+    { name: "portdive/skills project maintainers", contact: "https://github.com/portdive/skills" },
+  ]);
+  assert.equal(manifest.author, "portdive");
   assert.equal(manifest.slot, "filing-reviews");
   assert.deepEqual(manifest.modes, fixture.modes);
   assert.deepEqual(manifest.requires, ["filing-review-records"]);
@@ -76,11 +83,22 @@ test("portable rebuilds match bytes and reject invalid filing presentation", asy
   );
   const revised = structuredClone(manifest);
   revised.title = { en: "A fictional filing decision" };
+  revised.owners = [{ name: "Fictional package owner" }];
+  revised.maintainers = [{ name: "Fictional package maintainer", contact: "Filing tools desk" }];
   revised.presentation.seats = ["analyst-reply", "pm"];
   await source(revised);
   build(copy, 0, /Built filing-note/u);
   const revisedArtifact = JSON.parse(await readFile(artifact, "utf8"));
   assert.deepEqual(revisedArtifact, revised);
+
+  await source({ ...revised, owners: [] });
+  build(copy, 1, /TypeScript compilation failed/u);
+  await source({ ...revised, maintainers: [{ name: "Repeated" }, { name: " Repeated " }] });
+  build(copy, 1, /requires unique names/u);
+  await source({ ...revised, owners: Array.from({ length: 17 }, (_, index) => ({ name: `Owner ${index}` })) });
+  build(copy, 1, /requires 1–16 contacts/u);
+  await source({ ...revised, owners: [{ name: "Owner", contact: "Two\nlines" }] });
+  build(copy, 1, /requires 1–500 printable characters/u);
 
   revised.presentation.sections.reverse();
   await source(revised);

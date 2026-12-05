@@ -10,6 +10,24 @@ Workbook-Board. Die festgehaltene Antwort steht zuerst. Belege aus der aktuellen
 und früheren Runden bleiben erreichbar. Das Workbook stellt die zugelassenen
 Belege bereit und kennzeichnet frühere Antworten als Verlauf.
 
+## Publisher responsibility / Zuständigkeit
+
+| Role / Rolle | Party / Zuständig |
+| --- | --- |
+| Author / Urheber | portdive |
+| Owner / Verantwortlich für das Projekt | portdive/skills project owner |
+| Maintainers / Pflegende des Projekts | portdive/skills project maintainers |
+
+Both project roles can be reached through the [Skills repository](https://github.com/portdive/skills).
+The manifest records the distinct roles as `author`, `owners`, and `maintainers`.
+Owner and maintainer lists each contain 1–16 unique names and optional plain-text
+contact details.
+
+Beide Projektrollen sind über das [Skills-Repository](https://github.com/portdive/skills)
+erreichbar. Das Manifest führt Urheber, Projektverantwortliche und Pflegende
+getrennt als `author`, `owners` und `maintainers`. Die beiden Listen enthalten
+jeweils 1–16 eindeutige Namen und optional Kontaktangaben als Text.
+
 ## Install / Installieren
 
 Use an initialized workbook that supports the `filing-reviews` slot in Board

@@ -5,3 +5,4 @@
 - Add an optional filing-review reader for Real and Simulated workbooks with Board extension API 1 and filing-review records.
 - Place the recorded answer before its evidence and keep the current and prior rounds reachable in English and German.
 - Include the TypeScript source, reproducible JSON build, author checks and fictional presentation fixture.
+- Declare the project owner and maintainer roles separately from authorship.

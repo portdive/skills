@@ -99,6 +99,10 @@ def verify_filing_note_payload(packaged, index):
         raise ValueError("the desk plugin and filing-note portable inventories differ")
     if manifest["id"] != "filing-note" or manifest["version"] != version or metadata["version"] != version:
         raise ValueError("the installed filing-note extension and desk plugin versions differ")
+    for role in ("owners", "maintainers"):
+        contacts = manifest.get(role)
+        if not isinstance(contacts, list) or not contacts or not all(isinstance(row, dict) and row.get("name") for row in contacts):
+            raise ValueError(f"the installed filing-note extension has no declared {role}")
     if any(payload.get(name) != packaged.get(name) for name in LICENSE_FILES):
         raise ValueError("the filing-note package must retain desk licensing and attribution")
 

@@ -31,6 +31,9 @@ export type FilingPresentation = Readonly<{
   seats?: readonly FilingSeat[];
 }>;
 
+export type PackageContact = Readonly<{ name: string; contact?: string }>;
+export type PackageContacts = readonly [PackageContact, ...PackageContact[]];
+
 export type BoardExtension = Readonly<{
   id: string;
   version: string;
@@ -41,6 +44,8 @@ export type BoardExtension = Readonly<{
   title: LocalizedText;
   description: LocalizedText;
   author: string;
+  owners: PackageContacts;
+  maintainers: PackageContacts;
   features: readonly LocalizedText[];
   license: string;
   fields: readonly [];
@@ -49,7 +54,7 @@ export type BoardExtension = Readonly<{
 }>;
 
 const extensionKeys = [
-  "id", "version", "api", "modes", "requires", "slot", "title", "description", "author",
+  "id", "version", "api", "modes", "requires", "slot", "title", "description", "author", "owners", "maintainers",
   "features", "license", "fields", "actions", "presentation",
 ];
 const extensionId = /^[a-z][a-z0-9]*(?:[-.][a-z0-9]+)*$/u;
@@ -103,6 +108,25 @@ function list<Item>(value: unknown, path: string, read: (item: unknown, path: st
     throw new Error(`${path} must be an array`);
   }
   return Array.from(value, (item: unknown, index) => read(item, `${path}[${index}]`));
+}
+
+function readContacts(value: unknown, path: string): PackageContacts {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 16) {
+    throw new Error(`${path} requires 1–16 contacts`);
+  }
+  const names = new Set<string>();
+  const entries = list(value, path, (item, itemPath) => {
+    const hasContact = item !== null && typeof item === "object" && Object.hasOwn(item, "contact");
+    const row = record(item, hasContact ? ["name", "contact"] : ["name"], itemPath);
+    const name = text(row.name, `${itemPath}.name`);
+    const identity = name.trim();
+    if (names.has(identity)) {
+      throw new Error(`${path} requires unique names`);
+    }
+    names.add(identity);
+    return hasContact ? { name, contact: text(row.contact, `${itemPath}.contact`) } : { name };
+  });
+  return entries as [PackageContact, ...PackageContact[]];
 }
 
 function keysIn<Key extends string>(keys: readonly Key[]): (value: unknown, path: string) => Key {
@@ -159,7 +183,7 @@ function readPresentation(value: unknown): FilingPresentation {
 
 // Returning a fresh object fixes object-key order while preserving author-selected row order.
 export function readExtension(value: unknown): BoardExtension {
-  const { id, version, api, modes, requires, slot, title, description, author, features, license, fields, actions, presentation } =
+  const { id, version, api, modes, requires, slot, title, description, author, owners, maintainers, features, license, fields, actions, presentation } =
     record(value, extensionKeys, "board.json");
   if (typeof id !== "string" || id.length > 80 || id !== id.trim() || !extensionId.test(id)) {
     throw new Error("id must be a lowercase kebab-case or dot-qualified name");
@@ -194,6 +218,8 @@ export function readExtension(value: unknown): BoardExtension {
     title: translations(title, `${id}.title`),
     description: translations(description, `${id}.description`),
     author: text(author, `${id}.author`),
+    owners: readContacts(owners, `${id}.owners`),
+    maintainers: readContacts(maintainers, `${id}.maintainers`),
     features: featureLabels,
     license: text(license, `${id}.license`),
     fields: [],

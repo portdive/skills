@@ -13,6 +13,8 @@ export default {
     de: "Lies die Berichtsprüfung im Workbook-Board mit der festgehaltenen Antwort zuerst und den zugehörigen Belegen.",
   },
   author: "portdive",
+  owners: [{ name: "portdive/skills project owner", contact: "https://github.com/portdive/skills" }],
+  maintainers: [{ name: "portdive/skills project maintainers", contact: "https://github.com/portdive/skills" }],
   features: [
     { en: "Recorded question, PM decision and next evidence", de: "Fragestellung, Entscheidung des Portfoliomanagers und nächste Belege" },
     { en: "Current and prior rounds with their accepted seat submissions", de: "Aktuelle und frühere Runden mit angenommenen Beiträgen der Rollen" },
